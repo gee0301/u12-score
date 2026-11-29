@@ -1159,7 +1159,7 @@ function changeQuarter(value){
 }
 function beginQuarterLineup(target,isStart){
  ensureLineups();
- lineupWizard={target,previous:currentPeriod,isStart:!!isStart,step:0,numbers:{}};quarterKeypadSlot=0;quarterEntryDigits='';
+ lineupWizard={target,previous:currentPeriod,isStart:!!isStart,step:0,numbers:{},inputMode:{home:(rosterMethods.home==='quarter'||state.home.filter(p=>String(p.no).trim()).length<5)?'keypad':'roster',away:(rosterMethods.away==='quarter'||state.away.filter(p=>String(p.no).trim()).length<5)?'keypad':'roster'}};quarterKeypadSlot=0;quarterEntryDigits='';
  showQuarterLineupStep();
 }
 function cancelQuarterLineup(){
@@ -1177,17 +1177,31 @@ function quarterNumbers(t){
  const prev=rosterMethods[t]==='quarter'?[]:(state.lineups[t]||[]).map(i=>String(state[t][i]?.no??''));
  return Array.from({length:5},(_,i)=>prev[i]||'');
 }
+function quarterUsesKeypad(t){return lineupWizard?.inputMode?.[t]==='keypad'}
+function toggleQuarterInputMode(t){
+ const w=lineupWizard;if(!w)return;
+ const next=quarterUsesKeypad(t)?'roster':'keypad';
+ if(next==='roster'){
+  const nums=w.numbers?.[t]||[];const selected=[];
+  nums.filter(Boolean).forEach(raw=>{const no=String(Number(raw));let i=state[t].findIndex(p=>String(Number(p.no))===no);if(i<0){i=state[t].length;state[t].push({no,name:'',events:[]})}selected.push(i)});
+  if(t==='home')w.homeSelection=selected;else w.awaySelection=selected;
+ }else{
+  const selected=t==='home'?(w.homeSelection||state.lineups.home||[]):(w.awaySelection||state.lineups.away||[]);
+  w.numbers[t]=Array.from({length:5},(_,i)=>selected[i]!==undefined?String(state[t][selected[i]]?.no??''):'');
+ }
+ w.inputMode[t]=next;quarterEntryDigits='';showQuarterLineupStep();
+}
 function showQuarterLineupStep(){
  const w=lineupWizard;if(!w)return;
- if(w.step===0){if(rosterMethods.home==='quarter'||state.home.filter(p=>String(p.no).trim()).length<5)showQuarterKeypadFor('home');else showHomeQuarterSelection();return}
- if(rosterMethods.away==='quarter'||state.away.filter(p=>String(p.no).trim()).length<5)showQuarterKeypadFor('away');else showRosterQuarterSelection('away');
+ const t=w.step===0?'home':'away';
+ if(quarterUsesKeypad(t))showQuarterKeypadFor(t);else if(t==='home')showHomeQuarterSelection();else showRosterQuarterSelection('away');
 }
 function showHomeQuarterSelection(){
  const w=lineupWizard;if(!w)return;
  const prev=w.homeSelection||[...(state.lineups.home||[])];w.homeSelection=prev;
  const roster=state.home.map((p,i)=>({p,i})).filter(({p})=>String(p.no||'').trim());
  const choices=roster.map(({p,i})=>`<label class="quarter-home-option"><input type="checkbox" value="${i}" ${prev.includes(i)?'checked':''} onchange="updateHomeQuarterSelection()"><span>${esc(playerLabel(p))}</span></label>`).join('');
- openModal(`<div class="quarter-home-dialog"><h2>${esc(periodName(w.target))} 自チームの出場5人</h2><p class="muted">貼り付けた名簿から5人を選んでください。名前と背番号は登録済みの内容を使用します。</p><div class="quarter-home-list">${choices||'<p>登録選手がいません。試合設定で名簿を貼り付けてください。</p>'}</div><div id="quarterHomeStatus" class="quarter-number-status" aria-live="polite"></div><div class="toolbar quarter-keypad-actions"><button class="primary" onclick="nextQuarterLineup()">相手チームのテンキー入力へ →</button><button onclick="cancelQuarterLineup()">キャンセル</button></div></div>`);
+ openModal(`<div class="quarter-home-dialog"><h2>${esc(periodName(w.target))} 自チームの出場5人</h2><p class="muted">貼り付けた名簿から5人を選んでください。名前と背番号は登録済みの内容を使用します。</p><div class="quarter-home-list">${choices||'<p>登録選手がいません。試合設定で名簿を貼り付けてください。</p>'}</div><div id="quarterHomeStatus" class="quarter-number-status" aria-live="polite"></div><div class="toolbar quarter-keypad-actions"><button type="button" onclick="toggleQuarterInputMode('home')">入力方法を切替（${quarterUsesKeypad('home')?'名簿から選択':'テンキー入力'}）</button><button class="primary" onclick="nextQuarterLineup()">相手チームへ進む →</button><button onclick="cancelQuarterLineup()">キャンセル</button></div></div>`);
  updateHomeQuarterStatus();
 }
 function updateHomeQuarterSelection(){
@@ -1215,7 +1229,7 @@ function showQuarterKeypadFor(t){
  <div class="quarter-keypad">${keys.map(k=>`<button type="button" onclick="quarterKeyPress('${k}')">${k}</button>`).join('')}</div>
  <div class="toolbar"><button class="primary" type="button" onclick="addQuarterEntry('${t}')">＋ 追加（${count}/5人）</button><button type="button" onclick="removeLastQuarterEntry('${t}')">最後の1人を戻す</button></div>
  <div id="quarterNumberStatus" class="quarter-number-status" aria-live="polite"></div>
- <div class="toolbar quarter-keypad-actions"><button onclick="backToHomeQuarter()">← 戻る</button><button class="primary" onclick="nextQuarterLineup()">${w.step===0?'相手チームへ進む →':`5人を確定して${esc(periodName(w.target))}へ`}</button><button onclick="cancelQuarterLineup()">キャンセル</button></div></div>`);
+ <div class="toolbar quarter-keypad-actions"><button onclick="backToHomeQuarter()">← 戻る</button><button type="button" onclick="toggleQuarterInputMode('${t}')">入力方法を切替（${quarterUsesKeypad(t)?'名簿から選択':'テンキー入力'}）</button><button class="primary" onclick="nextQuarterLineup()">${w.step===0?'相手チームへ進む →':`5人を確定して${esc(periodName(w.target))}へ`}</button><button onclick="cancelQuarterLineup()">キャンセル</button></div></div>`);
  updateQuarterNumberStatus();
 }
 function addQuarterEntry(t){
@@ -1238,7 +1252,7 @@ function removeLastQuarterEntry(t){
 function showRosterQuarterSelection(t){
  const w=lineupWizard;const prev=w.awaySelection||[...(state.lineups.away||[])];w.awaySelection=prev;
  const choices=state[t].map((p,i)=>({p,i})).filter(({p})=>String(p.no||'').trim()).map(({p,i})=>`<label class="quarter-home-option"><input type="checkbox" value="${i}" ${prev.includes(i)?'checked':''} onchange="updateAwayQuarterSelection()"><span>${esc(playerLabel(p))}</span></label>`).join('');
- openModal(`<div class="quarter-home-dialog"><h2>${esc(periodName(w.target))} 相手チームの出場5人</h2><p>登録済み名簿から5人を選んでください。</p><div class="quarter-away-list quarter-home-list">${choices}</div><div id="quarterAwayStatus" class="quarter-number-status"></div><div class="toolbar"><button onclick="backToHomeQuarter()">戻る</button><button class="primary" onclick="nextQuarterLineup()">確定して${esc(periodName(w.target))}へ</button><button onclick="cancelQuarterLineup()">キャンセル</button></div></div>`);updateAwayQuarterStatus();
+ openModal(`<div class="quarter-home-dialog"><h2>${esc(periodName(w.target))} 相手チームの出場5人</h2><p>登録済み名簿から5人を選んでください。</p><div class="quarter-away-list quarter-home-list">${choices}</div><div id="quarterAwayStatus" class="quarter-number-status"></div><div class="toolbar"><button onclick="backToHomeQuarter()">戻る</button><button type="button" onclick="toggleQuarterInputMode('away')">入力方法を切替（${quarterUsesKeypad('away')?'名簿から選択':'テンキー入力'}）</button><button class="primary" onclick="nextQuarterLineup()">確定して${esc(periodName(w.target))}へ</button><button onclick="cancelQuarterLineup()">キャンセル</button></div></div>`);updateAwayQuarterStatus();
 }
 function updateAwayQuarterSelection(){lineupWizard.awaySelection=[...document.querySelectorAll('.quarter-away-list input:checked')].map(x=>Number(x.value));updateAwayQuarterStatus()}
 function updateAwayQuarterStatus(){const n=lineupWizard.awaySelection.length;const el=$('quarterAwayStatus');if(el){el.textContent=`${n}/5人選択`;el.classList.toggle('invalid',n!==5)}}
@@ -1262,7 +1276,7 @@ function updateQuarterNumberStatus(){
  const el=$('quarterNumberStatus');if(el){el.textContent=msg||'5人の背番号が揃いました。確定できます。';el.classList.toggle('invalid',!!msg)}
 }
 function quarterSelectedIndices(t){
- const w=lineupWizard;const usingKeypad=rosterMethods[t]==='quarter'||state[t].filter(p=>String(p.no).trim()).length<5;
+ const w=lineupWizard;const usingKeypad=quarterUsesKeypad(t);
  if(!usingKeypad)return t==='home'?w.homeSelection:w.awaySelection;
  const nums=w.numbers[t]||[];const err=validateQuarterNumbers(nums);if(err){alert(err);return null}
  return nums.map(raw=>{const no=String(Number(raw));let idx=state[t].findIndex(p=>String(Number(p.no))===no);if(idx<0){idx=state[t].length;state[t].push({no,name:'',events:[]})}return idx});
@@ -1270,12 +1284,12 @@ function quarterSelectedIndices(t){
 function nextQuarterLineup(){
  const w=lineupWizard;if(!w)return;
  if(w.step===0){
-  if(rosterMethods.home!=='quarter'&&state.home.filter(p=>String(p.no).trim()).length>=5)updateHomeQuarterSelection();
+  if(!quarterUsesKeypad('home'))updateHomeQuarterSelection();
   const indices=quarterSelectedIndices('home');if(!indices)return;
   if(indices.length!==5||new Set(indices).size!==5){alert('自チームの5人を選択してください');return}
   w.selectedHome=indices;w.step=1;quarterKeypadSlot=0;quarterEntryDigits='';showQuarterLineupStep();return;
  }
- if(rosterMethods.away!=='quarter'&&state.away.filter(p=>String(p.no).trim()).length>=5)updateAwayQuarterSelection();
+ if(!quarterUsesKeypad('away'))updateAwayQuarterSelection();
  const indices=quarterSelectedIndices('away');if(!indices)return;
  if(indices.length!==5||new Set(indices).size!==5){alert('相手チームの5人を選択してください');return}
  currentPeriod=w.target;historyPeriod=currentPeriod;state.lineups.home=[...w.selectedHome];state.lineups.away=[...indices];
