@@ -1602,7 +1602,7 @@ function renderQuarterHistory(){
 function eventLogRow(e){
  const player=state[e.team]?.[e.playerIndex];const name=player?playerLabel(player):(e.player||'選手不明');
  const location=Number.isFinite(Number(e.shotX))&&Number.isFinite(Number(e.shotY))?'（'+shotZone(e)+'）':'';
- const positionButton=isShotCode(e.code)?'<button type="button" class="shot-position-btn" onclick="openShotLocationForEvent(\\''+esc(e.id)+'\\')">位置変更</button>':'';
+ const positionButton=isShotCode(e.code)?'<button type="button" class="shot-position-btn" data-event-id="'+esc(e.id)+'">位置変更</button>':'';
  return '<div class="logrow"><span class="history-inline-content"><span class="history-entry-text">【'+esc(periodName(Number(e.period)))+'　'+esc(teamLabel(e.team))+' '+esc(name)+'：'+esc(e.label)+' '+location+' '+esc(e.time||'')+'】</span><span class="history-actions"><button type="button" class="edit-event-btn" data-event-id="'+esc(e.id)+'">訂正</button>'+positionButton+'<button type="button" class="undo-event-btn" data-event-id="'+esc(e.id)+'">取消</button></span></span></div>';
 }
 function openEventHistory(){historyPeriod='all';renderQuarterHistory();show('record');document.querySelector('.recent-card')?.scrollIntoView({behavior:'smooth',block:'start'})}
@@ -1642,6 +1642,8 @@ function undo(id){
 // 動的に描画し直される記録ボタンも確実に動作するようイベント委譲する。
 document.getElementById('modalRoot').addEventListener('click',function(e){const b=e.target.closest('.history-dialog .undo-event-btn');if(!b)return;e.preventDefault();e.stopPropagation();undo(b.getAttribute('data-event-id'));});
 document.getElementById('eventLog').addEventListener('click',function(e){
+ const position=e.target.closest('.shot-position-btn');
+ if(position&&this.contains(position)){e.preventDefault();openShotLocationForEvent(position.getAttribute('data-event-id'));return}
  const edit=e.target.closest('.edit-event-btn');
  if(edit&&this.contains(edit)){e.preventDefault();editEvent(edit.getAttribute('data-event-id'));return}
  const button=e.target.closest('.undo-event-btn');
