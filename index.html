@@ -1525,7 +1525,7 @@ function renderShotAnalysis(){
  ['home','away'].forEach(t=>state[t].forEach((p,i)=>{if(located.some(e=>e.team===t&&e.playerIndex===i))playerOptions.push('<option value="'+t+':'+i+'">'+esc(teamLabel(t)+' '+playerLabel(p))+'</option>')}));
  const teamOptions=['<option value="all">両チーム</option>','<option value="home">自チーム</option>','<option value="away">相手チーム</option>'].join('');
  const typeOptions=['<option value="all">2P・3P</option>','<option value="2P">2Pのみ</option>','<option value="3P">3Pのみ</option>'].join('');
- root.innerHTML='<h2>シュート位置・成功率分析</h2><div class="shot-filter-row"><label>チーム<select id="shotTeamFilter" onchange="setShotAnalysisFilter(\\'team\\',this.value)">'+teamOptions+'</select></label><label>選手<select id="shotPlayerFilter" onchange="setShotAnalysisFilter(\\'player\\',this.value)">'+playerOptions.join('')+'</select></label><label>シュート種類<select id="shotTypeFilter" onchange="setShotAnalysisFilter(\\'type\\',this.value)">'+typeOptions+'</select></label></div>';
+ root.innerHTML='<h2>シュート位置・成功率分析</h2><div class="shot-filter-row"><label>チーム<select id="shotTeamFilter" onchange="setShotAnalysisFilter(\'team\',this.value)">'+teamOptions+'</select></label><label>選手<select id="shotPlayerFilter" onchange="setShotAnalysisFilter(\'player\',this.value)">'+playerOptions.join('')+'</select></label><label>シュート種類<select id="shotTypeFilter" onchange="setShotAnalysisFilter(\'type\',this.value)">'+typeOptions+'</select></label></div>';
  $('shotTeamFilter').value=shotAnalysisTeam;$('shotPlayerFilter').value=shotAnalysisPlayer;$('shotTypeFilter').value=shotAnalysisType;
  const filtered=located.filter(e=>(shotAnalysisTeam==='all'||e.team===shotAnalysisTeam)&&(shotAnalysisPlayer==='all'||shotAnalysisPlayer===e.team+':'+e.playerIndex)&&(shotAnalysisType==='all'||(shotAnalysisType==='2P'?e.code.startsWith('2'):e.code.startsWith('3'))));
  if(!located.length){root.innerHTML+='<p class="muted">シュート位置の記録はまだありません。記録画面で2P IN・2P OUT・3P IN・3P OUTを選び、選手をタップしたあと、コート図をタップすると位置が保存されます。</p>';return}
@@ -1602,8 +1602,8 @@ function renderQuarterHistory(){
 function eventLogRow(e){
  const player=state[e.team]?.[e.playerIndex];const name=player?playerLabel(player):(e.player||'選手不明');
  const location=Number.isFinite(Number(e.shotX))&&Number.isFinite(Number(e.shotY))?'（'+shotZone(e)+'）':'';
- const positionButton=isShotCode(e.code)?'<button type="button" class="shot-position-btn" onclick="openShotLocationForEvent(\''+esc(e.id)+'\')">位置変更</button>':'';
- return \`<div class="logrow"><span class="history-inline-content"><span class="history-entry-text">【\${esc(periodName(Number(e.period)))}　\${esc(teamLabel(e.team))} \${esc(name)}：\${esc(e.label)} \${location} \${esc(e.time||'')}】</span><span class="history-actions"><button type="button" class="edit-event-btn" data-event-id="\${esc(e.id)}">訂正</button>\${positionButton}<button type="button" class="undo-event-btn" data-event-id="\${esc(e.id)}">取消</button></span></span></div>\`;
+ const positionButton=isShotCode(e.code)?'<button type="button" class="shot-position-btn" onclick="openShotLocationForEvent(\\''+esc(e.id)+'\\')">位置変更</button>':'';
+ return '<div class="logrow"><span class="history-inline-content"><span class="history-entry-text">【'+esc(periodName(Number(e.period)))+'　'+esc(teamLabel(e.team))+' '+esc(name)+'：'+esc(e.label)+' '+location+' '+esc(e.time||'')+'】</span><span class="history-actions"><button type="button" class="edit-event-btn" data-event-id="'+esc(e.id)+'">訂正</button>'+positionButton+'<button type="button" class="undo-event-btn" data-event-id="'+esc(e.id)+'">取消</button></span></span></div>';
 }
 function openEventHistory(){historyPeriod='all';renderQuarterHistory();show('record');document.querySelector('.recent-card')?.scrollIntoView({behavior:'smooth',block:'start'})}
 function editEvent(id){
