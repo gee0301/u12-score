@@ -1033,6 +1033,28 @@ body.history-mode-always #record .recent-card .history-entry-text{font-size:10px
  .history-mode-picker{font-size:10px}
 }
 
+
+/* Ver.76: tap-to-record shot locations and shot-chart analysis */
+.shot-court-wrap{width:min(100%,440px);margin:10px auto;border:1px solid #b8c5d4;border-radius:12px;overflow:hidden;background:#f7f3e9;touch-action:manipulation}
+.shot-court-svg{display:block;width:100%;height:auto;aspect-ratio:2/3;touch-action:manipulation;cursor:crosshair}
+.shot-court-svg .court-line{fill:none;stroke:#9b8060;stroke-width:4;vector-effect:non-scaling-stroke}
+.shot-court-svg .court-fill{fill:#f7f3e9}
+.shot-court-svg .shot-made{fill:#16834a;stroke:white;stroke-width:3}
+.shot-court-svg .shot-missed{fill:#d23b35;stroke:white;stroke-width:3}
+.shot-court-svg .shot-mark-text{fill:white;font-size:20px;font-weight:900;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.shot-map-legend{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;font-size:13px;margin:8px 0}
+.shot-map-legend span{display:inline-flex;align-items:center;gap:5px}
+.shot-legend-dot{width:13px;height:13px;border-radius:50%;display:inline-block}
+.shot-filter-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.shot-filter-row label{min-width:0}
+.shot-summary{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.shot-summary>div{background:#eef3f8;border:1px solid #d5deea;border-radius:9px;padding:9px 12px;flex:1;min-width:90px;text-align:center}
+.shot-summary strong{display:block;font-size:20px}
+.shot-map-note{font-size:12px;color:#64748b;text-align:center}
+.shot-position-btn{font-size:11px!important;padding:4px 6px!important;min-height:27px!important}
+.shot-modal-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+@media(max-width:520px){.shot-filter-row{grid-template-columns:1fr 1fr}.shot-filter-row label:last-child{grid-column:1/-1}.shot-court-wrap{width:min(100%,390px)}}
+
 </style></head><body><div id="offlineStatus" role="status" aria-live="polite" style="position:fixed;bottom:calc(8px + env(safe-area-inset-bottom, 0px));right:8px;z-index:9000;background:#252b36;color:#fff;border:1px solid #697384;border-radius:9px;padding:6px 10px;font:600 12px system-ui,sans-serif;max-width:65vw;box-shadow:0 2px 9px #0005">オフライン準備を確認中…</div>
 <header class="no-print app-header"><h1>U12 バスケットボール スタッツ記録</h1><div class="menu-wrap"><button id="menuToggle" class="menu-toggle" type="button" onclick="toggleAppMenu()" aria-expanded="false" aria-controls="appMenu">☰ メニュー</button><nav id="appMenu" class="app-menu" hidden><button onclick="menuGo('setup')">試合設定</button><button onclick="menuGo('record')">試合記録</button><button onclick="menuGo('report')">集計・出力</button></nav></div></header><main>
 <section id="setup" class="page active">
@@ -1058,7 +1080,7 @@ body.history-mode-always #record .recent-card .history-entry-text{font-size:10px
 <section id="report" class="page">
 <div class="card"><h2>試合結果</h2><div class="scorebar"><div><b id="rHomeName">自チーム</b><div class="score" id="rHomeScore">0</div></div><div>—</div><div><b id="rAwayName">相手チーム</b><div class="score" id="rAwayScore">0</div></div></div></div>
 <div class="card"><h2>選手別スタッツ</h2><div class="tablewrap" id="statsTables"></div></div>
-<div class="card" id="teamShootingSummary"></div><div class="card"><h2>クォーター別得点</h2><div class="tablewrap" id="periodTable"></div></div>
+<div class="card" id="teamShootingSummary"></div><div class="card" id="shotAnalysisCard"></div><div class="card"><h2>クォーター別得点</h2><div class="tablewrap" id="periodTable"></div></div>
 <div class="card no-print"><h2>データ出力</h2><div class="toolbar"><button class="primary" onclick="generatePNG()">スコアシート形式PNGを作成</button><button onclick="downloadBackup()">記録データを保存</button><label style="display:flex;align-items:center;gap:6px">バックアップ読込<input type="file" accept="application/json" onchange="loadBackup(event)" style="width:auto"></label></div><p class="muted">「スコアシート形式PNGを作成」→「画像を保存（PNG）」を押してください。保存できない場合は画像を長押しするか、画像を新しいタブで開いて保存してください。</p><div id="pngOutput" style="margin-top:12px"></div></div>
 </section></main><div id="modalRoot"></div>
 <div id="setupWizardRoot"></div>
@@ -1093,6 +1115,8 @@ function nextSetupWizard(){
 
 let state={matchType:'',eventName:'',gameDate:'',gameTime:'',homeName:'自チーム',awayName:'相手チーム',home:[],away:[],events:[]};
 let lineupWizard=null;
+let shotDraft=null;
+let shotAnalysisTeam='all',shotAnalysisPlayer='all',shotAnalysisType='all';
 let historyPeriod=1;let historyTeam='all';
 let currentPeriod=1,selectedTeam='home',selectedPlayer=null,entryMode='event',pendingCode=null,swapTeam=null,swapOut=null;
 const statDefs=[['2PM','2点IN ②',2],['2PA','2点OUT 2',0],['FT','FT（本数指定）',0],['3PM','3点IN ③',3],['3PA','3点OUT 3',0],['OREB','OR',0],['DREB','DR',0],['PF','F ファール',0],['BLK','ブロック',0],['AST','Ass A',0],['STL','Stel',0],['TO_DRIBBLE','TO ドリブルミス D',0],['TO_PASS','TO パスミス P',0],['TO_TRAVEL','TO トラベリング T',0]];
@@ -1424,14 +1448,102 @@ function refresh(){
  $('commandHint').textContent=swapTeam?'交代中です。出場選手→控え選手で交代。交代ボタンでも中止できます。':pendingCode?'左右どちらかの出場中の選手をタップして記録してください。コマンドを再タップすると選択解除できます。':'中央のコマンドをタップしてから、左右の出場選手をタップしてください。';
  renderQuarterHistory();
 }
+
+function isShotCode(code){return ['2PM','2PA','3PM','3PA'].includes(code)}
+function shotCourtSvg(events=[],interactive=false){
+ const markers=events.filter(e=>Number.isFinite(Number(e.shotX))&&Number.isFinite(Number(e.shotY))).map(e=>{
+  const x=Math.max(0,Math.min(1000,Number(e.shotX)))*.6,y=Math.max(0,Math.min(1000,Number(e.shotY)))*.9;
+  const made=e.code==='2PM'||e.code==='3PM';
+  return '<g><circle class="'+(made?'shot-made':'shot-missed')+'" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="13"></circle><text class="shot-mark-text" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'">'+(made?'○':'×')+'</text></g>';
+ }).join('');
+ return '<svg class="shot-court-svg" viewBox="0 0 600 900" role="img" aria-label="バスケットボールのコート図" '+(interactive?'onclick="chooseShotPoint(event)"':'')+'>'+
+ '<rect class="court-fill" x="30" y="30" width="540" height="840"/>'+
+ '<g class="court-line"><rect x="30" y="30" width="540" height="840"/><line x1="30" y1="450" x2="570" y2="450"/><circle cx="300" cy="450" r="60"/>'+
+ '<rect x="210" y="30" width="180" height="190"/><rect x="210" y="680" width="180" height="190"/>'+
+ '<circle cx="300" cy="220" r="90"/><circle cx="300" cy="680" r="90"/>'+
+ '<path d="M70 30 L70 190 A230 230 0 0 0 530 190 L530 30"/><path d="M70 870 L70 710 A230 230 0 0 1 530 710 L530 870"/>'+
+ '<path d="M240 90 A60 60 0 0 0 360 90"/><path d="M240 810 A60 60 0 0 1 360 810"/>'+
+ '<line x1="265" y1="65" x2="335" y2="65"/><line x1="265" y1="835" x2="335" y2="835"/>'+
+ '<circle cx="300" cy="82" r="12"/><circle cx="300" cy="818" r="12"/></g>'+markers+'</svg>';
+}
+function openShotLocation(team,index,code){
+ shotDraft={mode:'new',team,index,code};
+ openShotLocationDialog(teamLabel(team)+' '+playerLabel(state[team][index])+' / '+(code.startsWith('3')?'3P':'2P')+(code.endsWith('M')?' 成功':' 失敗'));
+}
+function openShotLocationForEvent(eventId){
+ const e=state.events.find(x=>String(x.id)===String(eventId));if(!e)return;
+ shotDraft={mode:'edit',eventId:String(eventId)};
+ openShotLocationDialog('シュート位置の変更');
+}
+function openShotLocationDialog(title){
+ openModal('<div class="shot-location-dialog"><h2>'+esc(title)+'</h2><p class="muted">実際にシュートを打った場所をコート上でタップしてください。上下どちらのゴール側でも記録できます。</p><div class="shot-court-wrap">'+shotCourtSvg([],true)+'</div><p class="shot-map-note">タップした位置がそのまま保存されます。</p><div class="shot-modal-actions"><button type="button" onclick="cancelShotLocation()">キャンセル</button></div></div>');
+}
+function chooseShotPoint(event){
+ if(!shotDraft)return;
+ const svg=event.currentTarget,rect=svg.getBoundingClientRect();if(!rect.width||!rect.height)return;
+ const x=Math.max(0,Math.min(1000,Math.round((event.clientX-rect.left)/rect.width*1000)));
+ const y=Math.max(0,Math.min(1000,Math.round((event.clientY-rect.top)/rect.height*1000)));
+ commitShotLocation(x,y);
+}
+function cancelShotLocation(){
+ const mode=shotDraft?.mode;shotDraft=null;closeModal();
+ if(mode==='new'){pendingCode=null;selectedPlayer=null;refresh()}
+}
+function commitShotLocation(x,y){
+ if(!shotDraft)return;const draft=shotDraft;
+ if(draft.mode==='edit'){
+  const e=state.events.find(v=>String(v.id)===draft.eventId);if(!e){shotDraft=null;closeModal();return}
+  e.shotX=x;e.shotY=y;
+ }else{
+  const {team,index,code}=draft;
+  if(!state[team]?.[index]||!isShotCode(code)){cancelShotLocation();return}
+  const def=statDefs.find(v=>v[0]===code);if(!def){cancelShotLocation();return}
+  state.events.push({id:Date.now()+'_'+Math.random(),team,playerIndex:index,player:playerLabel(state[team][index]),code,label:def[1],points:def[2],period:currentPeriod,time:new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}),shotX:x,shotY:y});
+  pendingCode=null;selectedPlayer=null;
+ }
+ shotDraft=null;saveAll();closeModal();refresh();
+ if($('report')?.classList.contains('active'))renderReport();
+}
+function shotZone(e){
+ if(e.code==='3PM'||e.code==='3PA')return '3P';
+ const x=Number(e.shotX)/1000,y=Number(e.shotY)/1000,hoopY=y<.5?.09:.91;
+ const dx=Math.abs(x-.5)*15,dy=Math.abs(y-hoopY)*(14/.42),distance=Math.hypot(dx,dy);
+ if(distance<=2.2)return 'ゴール付近';
+ if(dx<=2.45&&dy<=5.8)return 'ペイント';
+ return 'ミドル';
+}
+function setShotAnalysisFilter(key,value){
+ if(key==='team')shotAnalysisTeam=value;
+ if(key==='player')shotAnalysisPlayer=value;
+ if(key==='type')shotAnalysisType=value;
+ renderShotAnalysis();
+}
+function renderShotAnalysis(){
+ const root=$('shotAnalysisCard');if(!root)return;
+ const located=state.events.filter(e=>isShotCode(e.code)&&Number.isFinite(Number(e.shotX))&&Number.isFinite(Number(e.shotY)));
+ const playerOptions=['<option value="all">全選手</option>'];
+ ['home','away'].forEach(t=>state[t].forEach((p,i)=>{if(located.some(e=>e.team===t&&e.playerIndex===i))playerOptions.push('<option value="'+t+':'+i+'">'+esc(teamLabel(t)+' '+playerLabel(p))+'</option>')}));
+ const teamOptions=['<option value="all">両チーム</option>','<option value="home">自チーム</option>','<option value="away">相手チーム</option>'].join('');
+ const typeOptions=['<option value="all">2P・3P</option>','<option value="2P">2Pのみ</option>','<option value="3P">3Pのみ</option>'].join('');
+ root.innerHTML='<h2>シュート位置・成功率分析</h2><div class="shot-filter-row"><label>チーム<select id="shotTeamFilter" onchange="setShotAnalysisFilter(\\'team\\',this.value)">'+teamOptions+'</select></label><label>選手<select id="shotPlayerFilter" onchange="setShotAnalysisFilter(\\'player\\',this.value)">'+playerOptions.join('')+'</select></label><label>シュート種類<select id="shotTypeFilter" onchange="setShotAnalysisFilter(\\'type\\',this.value)">'+typeOptions+'</select></label></div>';
+ $('shotTeamFilter').value=shotAnalysisTeam;$('shotPlayerFilter').value=shotAnalysisPlayer;$('shotTypeFilter').value=shotAnalysisType;
+ const filtered=located.filter(e=>(shotAnalysisTeam==='all'||e.team===shotAnalysisTeam)&&(shotAnalysisPlayer==='all'||shotAnalysisPlayer===e.team+':'+e.playerIndex)&&(shotAnalysisType==='all'||(shotAnalysisType==='2P'?e.code.startsWith('2'):e.code.startsWith('3'))));
+ if(!located.length){root.innerHTML+='<p class="muted">シュート位置の記録はまだありません。記録画面で2P IN・2P OUT・3P IN・3P OUTを選び、選手をタップしたあと、コート図をタップすると位置が保存されます。</p>';return}
+ const made=filtered.filter(e=>e.code==='2PM'||e.code==='3PM').length,attempts=filtered.length,rate=attempts?(made/attempts*100).toFixed(1)+'%':'—';
+ const zones=['ゴール付近','ペイント','ミドル','3P'];
+ const rows=zones.map(zone=>{const list=filtered.filter(e=>shotZone(e)===zone),m=list.filter(e=>e.code==='2PM'||e.code==='3PM').length;return '<tr><th>'+zone+'</th><td>'+m+'</td><td>'+list.length+'</td><td>'+(list.length?(m/list.length*100).toFixed(1)+'%':'—')+'</td></tr>'}).join('');
+ root.innerHTML+='<div class="shot-summary"><div><span>成功</span><strong>'+made+'</strong></div><div><span>試投</span><strong>'+attempts+'</strong></div><div><span>成功率</span><strong>'+rate+'</strong></div></div>'+
+ '<div class="shot-court-wrap">'+shotCourtSvg(filtered,false)+'</div><div class="shot-map-legend"><span><i class="shot-legend-dot" style="background:#16834a"></i>成功</span><span><i class="shot-legend-dot" style="background:#d23b35"></i>失敗</span></div>'+
+ '<h3>エリア別成功率</h3><div class="tablewrap"><table><thead><tr><th>エリア</th><th>成功</th><th>試投</th><th>成功率</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+ '<p class="shot-map-note">○は成功、×は失敗。位置を記録したシュートのみを表示します。位置未登録の過去データは既存の成功率集計に残ります。</p>';
+}
+
 function record(code,forcedTeam=null,forcedPlayer=null){let t=forcedTeam||selectedTeam;let i=forcedPlayer!==null?forcedPlayer:selectedPlayer;if(i===null||!state[t][i]){alert('先に出場中の選手を選択してください');return}
  let d=statDefs.find(x=>x[0]===code);if(!d)return;
  if(code==='FT'){openFT(t,i);return false;}
- // 3Pは常時有効。旧バージョンのthreePoint設定には依存しない。
-
+ if(isShotCode(code)){openShotLocation(t,i,code);return false;}
  state.events.push({id:Date.now()+'_'+Math.random(),team:t,playerIndex:i,player:playerLabel(state[t][i]),code,label:d[1],points:d[2],period:currentPeriod,time:new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})});
  saveAll();refresh();return true}
-
 function openFT(t,i){
  window.ftTeam=t;window.ftPlayer=i;ftTotal=0;window.ftResults=[];
  openModal(`<h2>${esc(teamLabel(t))} ${esc(playerLabel(state[t][i]))} FT</h2><p class="muted">① 本数を選ぶ → ② 各投の ○ IN / × OUT を選ぶ。全投入力後に自動記録します。</p><div class="toolbar">${[1,2,3].map(n=>`<button id="ftN${n}" onclick="ftAttempts('${t}',${i},${n})">${n}本</button>`).join('')}</div><div id="ftAttemptsArea" style="margin-top:14px"></div><button onclick="closeModal()">閉じる</button>`);
@@ -1489,7 +1601,9 @@ function renderQuarterHistory(){
 }
 function eventLogRow(e){
  const player=state[e.team]?.[e.playerIndex];const name=player?playerLabel(player):(e.player||'選手不明');
- return `<div class="logrow"><span class="history-inline-content"><span class="history-entry-text">【${esc(periodName(Number(e.period)))}　${esc(teamLabel(e.team))} ${esc(name)}：${esc(e.label)} ${esc(e.time||'')}】</span><span class="history-actions"><button type="button" class="edit-event-btn" data-event-id="${esc(e.id)}">訂正</button><button type="button" class="undo-event-btn" data-event-id="${esc(e.id)}">取消</button></span></span></div>`;
+ const location=Number.isFinite(Number(e.shotX))&&Number.isFinite(Number(e.shotY))?'（'+shotZone(e)+'）':'';
+ const positionButton=isShotCode(e.code)?'<button type="button" class="shot-position-btn" onclick="openShotLocationForEvent(\''+esc(e.id)+'\')">位置変更</button>':'';
+ return \`<div class="logrow"><span class="history-inline-content"><span class="history-entry-text">【\${esc(periodName(Number(e.period)))}　\${esc(teamLabel(e.team))} \${esc(name)}：\${esc(e.label)} \${location} \${esc(e.time||'')}】</span><span class="history-actions"><button type="button" class="edit-event-btn" data-event-id="\${esc(e.id)}">訂正</button>\${positionButton}<button type="button" class="undo-event-btn" data-event-id="\${esc(e.id)}">取消</button></span></span></div>\`;
 }
 function openEventHistory(){historyPeriod='all';renderQuarterHistory();show('record');document.querySelector('.recent-card')?.scrollIntoView({behavior:'smooth',block:'start'})}
 function editEvent(id){
@@ -1507,10 +1621,12 @@ function saveEditedEvent(){
  if(!state[team]?.[playerIndex]||!allPeriods().includes(period)){alert('Q・選手を確認してください');return}
  const def=statDefs.find(d=>d[0]===code);const label=def?def[1]:code==='FTM'?'FT IN ①':'FT OUT 1';
  const points=def?def[2]:code==='FTM'?1:0;
- // FTバッチを残すのはFT同士の訂正時のみ。通常項目への変更では一括取消の紐付けを解除。
  if(e.ftBatch&&!['FTM','FTA'].includes(code)){delete e.ftBatch;delete e.ftShotNumber}
  e.team=team;e.playerIndex=playerIndex;e.player=playerLabel(state[team][playerIndex]);e.period=period;e.code=code;e.label=label;e.points=points;
+ if(!isShotCode(code)){delete e.shotX;delete e.shotY}
  historyPeriod=period;saveAll();closeModal();refresh();
+ if(isShotCode(code)&&(!Number.isFinite(Number(e.shotX))||!Number.isFinite(Number(e.shotY))))openShotLocationForEvent(e.id);
+ if($('report')?.classList.contains('active'))renderReport();
 }
 function undo(id){
  const i=state.events.findIndex(e=>String(e.id)===String(id));
@@ -1549,7 +1665,9 @@ function renderReport(){let hs=state.events.filter(e=>e.team==='home').reduce((s
  $('statsTables').innerHTML=['home','away'].map(t=>`<h3>${esc(teamLabel(t))}</h3><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${totals(t).map((x,i)=>({...x,_index:i})).filter(x=>hasPlayedForReport(t,x._index)).sort((a,b)=>Number(a.no)-Number(b.no)).map(x=>`<tr><td>${esc(x.no)}</td><td>${esc(x.name)}</td>${[1,2,3,4].map(q=>`<td>${participationSlash(t,x._index,q)}</td>`).join('')}<td>${x.PTS}</td><td>${x.TWO_M}/${x.TWO_A} (${ratio(x.TWO_M,x.TWO_A)})</td>${rateCell(x.TWO_M,x.TWO_A)}<td>${x.THREE_M}/${x.THREE_A} (${ratio(x.THREE_M,x.THREE_A)})</td>${rateCell(x.THREE_M,x.THREE_A)}<td>${x.FGM}/${x.FGA} (${ratio(x.FGM,x.FGA)})</td>${rateCell(x.FGM,x.FGA)}<td>${x.FTM}/${x.FTA} (${ratio(x.FTM,x.FTA)})</td>${rateCell(x.FTM,x.FTA)}<td>${x.AST}</td>${rebCell(x.OREB)}${rebCell(x.DREB)}${rebCell(x.REB)}<td>${x.TO}</td><td>${x.STL}</td><td>${x.BLK}</td><td>${x.PF}</td></tr>`).join('')}</tbody></table>`).join('');
  const teamTotals=['home','away'].map(t=>{const all=totals(t);const sum=k=>all.reduce((v,p)=>v+p[k],0);return {name:teamLabel(t),pts:sum('PTS'),twoM:sum('TWO_M'),twoA:sum('TWO_A'),threeM:sum('THREE_M'),threeA:sum('THREE_A'),fgM:sum('FGM'),fgA:sum('FGA'),ftM:sum('FTM'),ftA:sum('FTA'),pf:sum('PF'),reb:sum('REB'),ast:sum('AST'),to:sum('TO')}});
  $('teamShootingSummary').innerHTML='<h2>チーム全体のシュート集計</h2><div class="tablewrap"><table><thead><tr><th>チーム</th><th>得点</th><th>2P 成功/試投</th><th>2P成功率</th><th>3P 成功/試投</th><th>3P成功率</th><th>FG 成功/試投</th><th>FG成功率</th><th>FT 成功/試投</th><th>FT成功率</th><th>ファウル</th><th>リバウンド</th><th>アシスト</th><th>TO</th></tr></thead><tbody>'+teamTotals.map(x=>`<tr><th>${esc(x.name)}</th><td>${x.pts}</td><td>${x.twoM}/${x.twoA} (${ratio(x.twoM,x.twoA)})</td>${rateCell(x.twoM,x.twoA)}<td>${x.threeM}/${x.threeA} (${ratio(x.threeM,x.threeA)})</td>${rateCell(x.threeM,x.threeA)}<td>${x.fgM}/${x.fgA} (${ratio(x.fgM,x.fgA)})</td>${rateCell(x.fgM,x.fgA)}<td>${x.ftM}/${x.ftA} (${ratio(x.ftM,x.ftA)})</td>${rateCell(x.ftM,x.ftA)}<td>${x.pf}</td>${rebCell(x.reb)}<td>${x.ast}</td><td>${x.to}</td></tr>`).join('')+'</tbody></table></div>';
- $('periodTable').innerHTML='<table><tr><th>チーム</th>'+allPeriods().map(p=>`<th>${periodName(p)}</th>`).join('')+'<th>合計</th></tr>'+['home','away'].map(t=>{let a=allPeriods().map(p=>state.events.filter(e=>e.team===t&&e.period===p).reduce((s,e)=>s+e.points,0));return `<tr><th>${esc(teamLabel(t))}</th>${a.map(v=>`<td>${v}</td>`).join('')}<td>${a.reduce((s,v)=>s+v,0)}</td></tr>`}).join('')+'</table>'}
+ $('periodTable').innerHTML='<table><tr><th>チーム</th>'+allPeriods().map(p=>`<th>${periodName(p)}</th>`).join('')+'<th>合計</th></tr>'+['home','away'].map(t=>{let a=allPeriods().map(p=>state.events.filter(e=>e.team===t&&e.period===p).reduce((s,e)=>s+e.points,0));return `<tr><th>${esc(teamLabel(t))}</th>${a.map(v=>`<td>${v}</td>`).join('')}<td>${a.reduce((s,v)=>s+v,0)}</td></tr>`}).join('')+'</table>'
+ renderShotAnalysis();
+}
 function eventSymbols(events,sym){
  let out=[],seen=new Set();
  for(const e of events){
