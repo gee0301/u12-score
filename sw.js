@@ -1,4 +1,4 @@
-const CACHE_NAME = 'u12-stats-v76-20261204';
+const CACHE_NAME = 'u12-stats-v77-20261204';
 const APP_SHELL = ['./index.html', './'];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
