@@ -1521,6 +1521,7 @@ function setShotAnalysisFilter(key,value){
 function renderShotAnalysis(){
  const root=$('shotAnalysisCard');if(!root)return;
  const located=state.events.filter(e=>isShotCode(e.code)&&Number.isFinite(Number(e.shotX))&&Number.isFinite(Number(e.shotY)));
+ if(shotAnalysisPlayer!=='all'&&shotAnalysisTeam!=='all'&&!shotAnalysisPlayer.startsWith(shotAnalysisTeam+':'))shotAnalysisPlayer='all';
  const playerOptions=['<option value="all">全選手</option>'];
  ['home','away'].forEach(t=>state[t].forEach((p,i)=>{if(located.some(e=>e.team===t&&e.playerIndex===i))playerOptions.push('<option value="'+t+':'+i+'">'+esc(teamLabel(t)+' '+playerLabel(p))+'</option>')}));
  const teamOptions=['<option value="all">両チーム</option>','<option value="home">自チーム</option>','<option value="away">相手チーム</option>'].join('');
