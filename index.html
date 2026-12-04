@@ -1035,10 +1035,10 @@ body.history-mode-always #record .recent-card .history-entry-text{font-size:10px
 
 
 /* Ver.76: tap-to-record shot locations and shot-chart analysis */
-.shot-court-wrap{width:min(100%,440px);margin:10px auto;border:1px solid #b8c5d4;border-radius:12px;overflow:hidden;background:#f7f3e9;touch-action:manipulation}
-.shot-court-svg{display:block;width:100%;height:auto;aspect-ratio:6/5;touch-action:manipulation;cursor:crosshair}
-.shot-court-svg .court-line{fill:none;stroke:#9b8060;stroke-width:4;vector-effect:non-scaling-stroke}
-.shot-court-svg .court-fill{fill:#f7f3e9}
+.shot-court-wrap{width:min(100%,440px);margin:10px auto;border:0;border-radius:8px;overflow:hidden;background:#f58200;touch-action:manipulation}
+.shot-court-svg{display:block;width:100%;height:auto;aspect-ratio:342/340;touch-action:manipulation;cursor:crosshair}
+.shot-court-svg .court-line{fill:none;stroke:#fff;stroke-width:3.2;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.shot-court-svg .court-fill{fill:#f5bd59}
 .shot-court-svg .shot-made{fill:#16834a;stroke:white;stroke-width:3}
 .shot-court-svg .shot-missed{fill:#d23b35;stroke:white;stroke-width:3}
 .shot-court-svg .shot-mark-text{fill:white;font-size:20px;font-weight:900;text-anchor:middle;dominant-baseline:central;pointer-events:none}
@@ -1452,17 +1452,24 @@ function refresh(){
 function isShotCode(code){return ['2PM','2PA','3PM','3PA'].includes(code)}
 function shotCourtSvg(events=[],interactive=false){
  const markers=events.filter(e=>Number.isFinite(Number(e.shotX))&&Number.isFinite(Number(e.shotY))).map(e=>{
-  const x=Math.max(0,Math.min(1000,Number(e.shotX)))*.6,y=Math.max(0,Math.min(1000,Number(e.shotY)))*.5;
+  const x=Math.max(0,Math.min(1000,Number(e.shotX)))*.342,y=Math.max(0,Math.min(1000,Number(e.shotY)))*.34;
   const made=e.code==='2PM'||e.code==='3PM';
-  return '<g><circle class="'+(made?'shot-made':'shot-missed')+'" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="13"></circle><text class="shot-mark-text" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'">'+(made?'○':'×')+'</text></g>';
+  return '<g><circle class="'+(made?'shot-made':'shot-missed')+'" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="7"></circle><text class="shot-mark-text" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'">'+(made?'○':'×')+'</text></g>';
  }).join('');
- return '<svg class="shot-court-svg" viewBox="0 0 600 500" role="img" aria-label="ハーフコート図" '+(interactive?'onclick="chooseShotPoint(event)"':'')+'>'+
- '<rect class="court-fill" x="30" y="30" width="540" height="440"/>'+
- '<g class="court-line"><rect x="30" y="30" width="540" height="440"/><line x1="30" y1="30" x2="570" y2="30"/>'+
- '<rect x="210" y="275" width="180" height="195"/><circle cx="300" cy="275" r="90"/>'+
- '<path d="M80 470 A220 220 0 0 1 520 470"/>'+
- '<path d="M240 420 A60 60 0 0 0 360 420"/>'+
- '<line x1="265" y1="440" x2="335" y2="440"/><circle cx="300" cy="420" r="12"/></g>'+markers+'</svg>';
+ return '<svg class="shot-court-svg" viewBox="0 0 342 340" role="img" aria-label="ハーフコート図" '+(interactive?'onclick="chooseShotPoint(event)"':'')+'>'+
+ '<rect x="0" y="0" width="342" height="340" fill="#f58200"/>'+
+ '<rect class="court-fill" x="20.5" y="33.5" width="297" height="273"/>'+
+ '<g class="court-line">'+
+ '<rect x="20.5" y="33.5" width="297" height="273"/>'+
+ '<path d="M135 33.5 A36 35 0 0 0 207 33.5"/>'+
+ '<path d="M53 306.5 A118 118 0 0 1 289 306.5"/>'+
+ '<rect x="122" y="191" width="96" height="115.5"/>'+
+ '<path d="M135 191 A36 36 0 0 1 207 191"/>'+
+ '<path d="M145.5 280 A25.5 25.5 0 0 1 196.5 280"/>'+
+ '<line x1="145.5" y1="280" x2="145.5" y2="269"/><line x1="196.5" y1="280" x2="196.5" y2="269"/>'+
+ '<line x1="117.5" y1="211" x2="122" y2="211"/><line x1="117.5" y1="235" x2="122" y2="235"/><line x1="117.5" y1="259" x2="122" y2="259"/>'+
+ '<line x1="218" y1="211" x2="222.5" y2="211"/><line x1="218" y1="235" x2="222.5" y2="235"/><line x1="218" y1="259" x2="222.5" y2="259"/>'+
+ '</g>'+markers+'</svg>';
 }
 function openShotLocation(team,index,code){
  shotDraft={mode:'new',team,index,code};
@@ -1504,7 +1511,7 @@ function commitShotLocation(x,y){
 }
 function shotZone(e){
  if(e.code==='3PM'||e.code==='3PA')return '3P';
- const x=Number(e.shotX)/1000,y=Number(e.shotY)/1000,hoopY=.84;
+ const x=Number(e.shotX)/1000,y=Number(e.shotY)/1000,hoopY=.78;
  const dx=Math.abs(x-.5)*15,dy=Math.abs(y-hoopY)*(14/.42),distance=Math.hypot(dx,dy);
  if(distance<=2.2)return 'ゴール付近';
  if(dx<=2.45&&dy<=5.8)return 'ペイント';
