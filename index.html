@@ -1036,7 +1036,7 @@ body.history-mode-always #record .recent-card .history-entry-text{font-size:10px
 
 /* Ver.76: tap-to-record shot locations and shot-chart analysis */
 .shot-court-wrap{width:min(100%,440px);margin:10px auto;border:1px solid #b8c5d4;border-radius:12px;overflow:hidden;background:#f7f3e9;touch-action:manipulation}
-.shot-court-svg{display:block;width:100%;height:auto;aspect-ratio:2/3;touch-action:manipulation;cursor:crosshair}
+.shot-court-svg{display:block;width:100%;height:auto;aspect-ratio:6/5;touch-action:manipulation;cursor:crosshair}
 .shot-court-svg .court-line{fill:none;stroke:#9b8060;stroke-width:4;vector-effect:non-scaling-stroke}
 .shot-court-svg .court-fill{fill:#f7f3e9}
 .shot-court-svg .shot-made{fill:#16834a;stroke:white;stroke-width:3}
@@ -1452,19 +1452,17 @@ function refresh(){
 function isShotCode(code){return ['2PM','2PA','3PM','3PA'].includes(code)}
 function shotCourtSvg(events=[],interactive=false){
  const markers=events.filter(e=>Number.isFinite(Number(e.shotX))&&Number.isFinite(Number(e.shotY))).map(e=>{
-  const x=Math.max(0,Math.min(1000,Number(e.shotX)))*.6,y=Math.max(0,Math.min(1000,Number(e.shotY)))*.9;
+  const x=Math.max(0,Math.min(1000,Number(e.shotX)))*.6,y=Math.max(0,Math.min(1000,Number(e.shotY)))*.5;
   const made=e.code==='2PM'||e.code==='3PM';
   return '<g><circle class="'+(made?'shot-made':'shot-missed')+'" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="13"></circle><text class="shot-mark-text" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'">'+(made?'○':'×')+'</text></g>';
  }).join('');
- return '<svg class="shot-court-svg" viewBox="0 0 600 900" role="img" aria-label="バスケットボールのコート図" '+(interactive?'onclick="chooseShotPoint(event)"':'')+'>'+
- '<rect class="court-fill" x="30" y="30" width="540" height="840"/>'+
- '<g class="court-line"><rect x="30" y="30" width="540" height="840"/><line x1="30" y1="450" x2="570" y2="450"/><circle cx="300" cy="450" r="60"/>'+
- '<rect x="210" y="30" width="180" height="190"/><rect x="210" y="680" width="180" height="190"/>'+
- '<circle cx="300" cy="220" r="90"/><circle cx="300" cy="680" r="90"/>'+
- '<path d="M70 30 L70 190 A230 230 0 0 0 530 190 L530 30"/><path d="M70 870 L70 710 A230 230 0 0 1 530 710 L530 870"/>'+
- '<path d="M240 90 A60 60 0 0 0 360 90"/><path d="M240 810 A60 60 0 0 1 360 810"/>'+
- '<line x1="265" y1="65" x2="335" y2="65"/><line x1="265" y1="835" x2="335" y2="835"/>'+
- '<circle cx="300" cy="82" r="12"/><circle cx="300" cy="818" r="12"/></g>'+markers+'</svg>';
+ return '<svg class="shot-court-svg" viewBox="0 0 600 500" role="img" aria-label="ハーフコート図" '+(interactive?'onclick="chooseShotPoint(event)"':'')+'>'+
+ '<rect class="court-fill" x="30" y="30" width="540" height="440"/>'+
+ '<g class="court-line"><rect x="30" y="30" width="540" height="440"/><line x1="30" y1="30" x2="570" y2="30"/>'+
+ '<rect x="210" y="275" width="180" height="195"/><circle cx="300" cy="275" r="90"/>'+
+ '<path d="M80 470 A220 220 0 0 1 520 470"/>'+
+ '<path d="M240 420 A60 60 0 0 0 360 420"/>'+
+ '<line x1="265" y1="440" x2="335" y2="440"/><circle cx="300" cy="420" r="12"/></g>'+markers+'</svg>';
 }
 function openShotLocation(team,index,code){
  shotDraft={mode:'new',team,index,code};
@@ -1476,7 +1474,7 @@ function openShotLocationForEvent(eventId){
  openShotLocationDialog('シュート位置の変更');
 }
 function openShotLocationDialog(title){
- openModal('<div class="shot-location-dialog"><h2>'+esc(title)+'</h2><p class="muted">実際にシュートを打った場所をコート上でタップしてください。上下どちらのゴール側でも記録できます。</p><div class="shot-court-wrap">'+shotCourtSvg([],true)+'</div><p class="shot-map-note">タップした位置がそのまま保存されます。</p><div class="shot-modal-actions"><button type="button" onclick="cancelShotLocation()">キャンセル</button></div></div>');
+ openModal('<div class="shot-location-dialog"><h2>'+esc(title)+'</h2><p class="muted">実際にシュートを打った場所をハーフコート上でタップしてください。ゴールは下側です。</p><div class="shot-court-wrap">'+shotCourtSvg([],true)+'</div><p class="shot-map-note">タップした位置がそのまま保存されます。ゴール側を下にしたハーフコート図です。</p><div class="shot-modal-actions"><button type="button" onclick="cancelShotLocation()">キャンセル</button></div></div>');
 }
 function chooseShotPoint(event){
  if(!shotDraft)return;
@@ -1506,7 +1504,7 @@ function commitShotLocation(x,y){
 }
 function shotZone(e){
  if(e.code==='3PM'||e.code==='3PA')return '3P';
- const x=Number(e.shotX)/1000,y=Number(e.shotY)/1000,hoopY=y<.5?.09:.91;
+ const x=Number(e.shotX)/1000,y=Number(e.shotY)/1000,hoopY=.84;
  const dx=Math.abs(x-.5)*15,dy=Math.abs(y-hoopY)*(14/.42),distance=Math.hypot(dx,dy);
  if(distance<=2.2)return 'ゴール付近';
  if(dx<=2.45&&dy<=5.8)return 'ペイント';
