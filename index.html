@@ -1712,7 +1712,7 @@ function eventSymbols(events,sym){
 function pct(m,a){return a?(100*m/a).toFixed(1)+'%':'—'}
 function generatePNG(){
  const c=document.createElement('canvas'),ctx=c.getContext('2d');
- const W=1800, margin=30, headH=130, rowH=31, sectionH=108, summaryRowH=66, homeRows=visibleReportPlayers('home').length, awayRows=visibleReportPlayers('away').length, sectionHeight=n=>sectionH+rowH*(n+1)+summaryRowH+10, H=headH+sectionHeight(homeRows)+sectionHeight(awayRows)+310;
+ const W=1800, margin=30, headH=180, rowH=31, sectionH=108, summaryRowH=66, homeRows=visibleReportPlayers('home').length, awayRows=visibleReportPlayers('away').length, sectionHeight=n=>sectionH+rowH*(n+1)+summaryRowH+10, H=headH+sectionHeight(homeRows)+sectionHeight(awayRows)+310;
  c.width=W;c.height=H;ctx.fillStyle='white';ctx.fillRect(0,0,W,H);
  const drawText=(str,x,y,size=15,bold=false,align='left')=>{ctx.fillStyle='#172538';ctx.font=(bold?'bold ':'')+size+'px sans-serif';ctx.textAlign=align;ctx.fillText(String(str??''),x,y)};
  const drawHighlight=(str,x,y,size=15,red=false,align='left')=>{ctx.save();ctx.fillStyle=red?'#d71920':'#172538';ctx.font=(red?'900 ':'bold ')+size+'px sans-serif';ctx.textAlign=align;ctx.fillText(String(str??''),x,y);ctx.restore()};
@@ -1720,6 +1720,15 @@ function generatePNG(){
  drawText('ミニバスケットボール　デジタルスコアシート',margin,38,29,true);
  drawText('大会：'+(state.eventName||'　　　　　　　')+'　試合内容：'+(state.matchType||'練習試合')+'　試合日：'+state.gameDate+' '+(state.gameTime||''),margin,75,19);
  drawText(`${state.homeName}　${sumPoints('home')}　―　${sumPoints('away')}　${state.awayName}`,margin,110,25,true);
+ // 試合合計の直下に、保存用スコアシート全体のQ別得点を表示。
+ drawHighlight('Q別得点：',margin,151,19);
+ const scorePeriods=allPeriods();
+ const scoreGap=(W-2*margin-150)/Math.max(scorePeriods.length,1);
+ scorePeriods.forEach((p,i)=>{
+  const homeQ=state.events.filter(e=>e.team==='home'&&Number(e.period)===Number(p)).reduce((n,e)=>n+(Number(e.points)||0),0);
+  const awayQ=state.events.filter(e=>e.team==='away'&&Number(e.period)===Number(p)).reduce((n,e)=>n+(Number(e.points)||0),0);
+  drawText(periodName(p)+'  '+homeQ+' － '+awayQ,margin+150+i*scoreGap,151,18,true);
+ });
  const widths=[68,158,90,108,108,108,108,60,62,90,98,108,98,98,98,98];
  // No / player / participation / fouls / Q1-Q4 / subtotal / total / 2P / 3P / FT / AST / REB / TO / STL / PF
  const cols=[{t:'No.',w:68},{t:'選手名',w:158},...Array.from({length:4},(_,i)=>({t:(i+1)+'Q 出場',w:37})),{t:'ファウル',w:108},...Array.from({length:4},(_,i)=>({t:(i+1)+'Q 記録',w:224})),{t:'得点',w:75},{t:'2P',w:75},{t:'2P%',w:70},{t:'3P',w:75},{t:'3P%',w:70},{t:'FT',w:75},{t:'FT%',w:70},{t:'AST',w:55},{t:'REB',w:55},{t:'TO',w:55},{t:'STL',w:55},{t:'背番号',w:68}];
