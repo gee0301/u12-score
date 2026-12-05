@@ -29,6 +29,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid 
 @media(min-width:760px){.roster{grid-template-columns:repeat(4,minmax(0,1fr))}.statgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media print{header,.no-print{display:none!important}body{background:white}main{padding:0}.page{display:none!important}#report{display:block!important}.card{break-inside:avoid}}
 
+.quarter-live-card{margin-top:8px;margin-bottom:10px;padding:10px 12px}.quarter-live-card h2{font-size:16px;margin:0 0 7px}.quarter-live-scores{display:grid;gap:4px}.quarter-live-head,.quarter-live-row{display:grid;grid-template-columns:minmax(42px,.55fr) minmax(0,1fr) minmax(58px,.65fr) minmax(0,1fr);align-items:center;gap:6px;text-align:center}.quarter-live-head{font-size:12px;color:#aeb9c8;font-weight:700;padding:3px 5px}.quarter-live-row{padding:6px 5px;border-radius:7px;background:#24272d;font-size:15px;font-weight:700}.quarter-live-row.current{outline:2px solid #e1bd64;background:#3a3528}.quarter-live-row strong{font-size:14px}.quarter-live-row b{font-size:17px;color:#ffe08a}@media(max-width:760px){.quarter-live-card{padding:8px}.quarter-live-head,.quarter-live-row{gap:3px;font-size:13px}.quarter-live-head{font-size:10px}.quarter-live-row{padding:5px 2px}}
 .record-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,1.05fr) minmax(0,1fr);gap:10px;align-items:start}
 .team-panel{min-width:0}.court-five{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.court-five button:first-child{grid-column:1/-1}
 .court-five .player{min-height:64px;background:#e9f6ed;border:2px solid #70ae83;text-align:center}.court-five .player.active{background:#ffe9ac;border-color:#d39200}
@@ -1069,6 +1070,7 @@ body.history-mode-always #record .recent-card .history-entry-text{font-size:10px
 </section>
 <section id="record" class="page">
 <div class="card scorebar"><div><div id="homeLabel">自チーム</div><div class="score" id="homeScore">0</div></div><div><b id="periodLabel">1Q</b><div class="muted">試合スコア</div><select id="periodSelect" onchange="changeQuarter(this.value)"></select></div><div><div id="awayLabel">相手チーム</div><div class="score" id="awayScore">0</div></div></div>
+<div class="card quarter-live-card"><h2>Q別 得点</h2><div id="quarterLiveScores" class="quarter-live-scores" aria-live="polite"></div></div>
 <div class="record-layout">
 <div class="card team-panel"><h2 id="homeCourtTitle">自チーム</h2><div id="homePeriodFouls" class="period-team-fouls" aria-live="polite">1Q チームF：0</div><h3>出場中の5人</h3><div class="court-five" id="homeFive"></div><div class="toolbar" style="margin:9px 0"><button id="homeSwapButton" class="primary" onclick="openSub('home')">選手変更</button><button onclick="openAdd('home')">＋選手</button></div><h3>控え選手</h3><div class="bench" id="homeBench"></div></div>
 <div class="card center-commands"><h2>記録コマンド</h2><div class="selected-banner" id="selectedBanner">中央のコマンドを選び、左右の選手をタップ</div><p class="muted" style="margin:10px 0">① 中央のコマンドを選択 → ② 左右の出場選手をタップ</p><div class="statgrid" id="commandStats"></div><p class="muted" id="commandHint">出場中の選手を選び、中央のコマンドを押してください。</p></div>
@@ -1430,9 +1432,18 @@ function quarterTeamFoulCount(t,p){return state.events.filter(e=>e.team===t&&Num
 
 function selectPlayer(i){selectedPlayer=i;refresh()}
 function statButton(code,label,points){return `<button class="statbtn" onclick="record('${code}')"><b>${label}</b><small>${points?('+'+points+'点'):'記録'}</small></button>`}
+function renderQuarterLiveScores(){
+ const el=$('quarterLiveScores');if(!el)return;
+ const through=Math.max(1,Math.min(Number(currentPeriod)||1,regulationPeriods()+3));
+ const rows=Array.from({length:through},(_,i)=>i+1);
+ el.innerHTML='<div class="quarter-live-head"><span>Q</span><span>'+esc(teamLabel('home'))+'</span><span>得点</span><span>'+esc(teamLabel('away'))+'</span></div>'+rows.map(p=>{
+  const points=t=>state.events.filter(e=>e.team===t&&Number(e.period)===p).reduce((sum,e)=>sum+(Number(e.points)||0),0);
+  return '<div class="quarter-live-row'+(p===Number(currentPeriod)?' current':'')+'"><strong>'+esc(periodName(p))+'</strong><span>'+points('home')+'</span><b>－</b><span>'+points('away')+'</span></div>';
+ }).join('');
+}
 function refresh(){
  syncNoSave();ensureLineups();$('homeLabel').textContent=state.homeName;$('awayLabel').textContent=state.awayName;
- populatePeriods();let sums={home:0,away:0};state.events.forEach(e=>{if(e.period<=regulationPeriods()+3&&sums[e.team]!==undefined)sums[e.team]+=e.points||0});
+ populatePeriods();let sums={home:0,away:0};state.events.forEach(e=>{if(e.period<=regulationPeriods()+3&&sums[e.team]!==undefined)sums[e.team]+=e.points||0});renderQuarterLiveScores();
  $('homeScore').textContent=sums.home;$('awayScore').textContent=sums.away;$('periodLabel').textContent=periodName(currentPeriod);
  for(const t of ['home','away']){
   $(t+'CourtTitle').textContent=teamLabel(t);let active=state.lineups[t];
