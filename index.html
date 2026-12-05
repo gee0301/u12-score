@@ -1081,6 +1081,7 @@ body.history-mode-always #record .recent-card .history-entry-text{font-size:10px
 </section>
 <section id="report" class="page">
 <div class="card"><h2>試合結果</h2><div class="scorebar"><div><b id="rHomeName">自チーム</b><div class="score" id="rHomeScore">0</div></div><div>—</div><div><b id="rAwayName">相手チーム</b><div class="score" id="rAwayScore">0</div></div></div></div>
+<div class="card"><h2>Q別 得点</h2><div class="quarter-live-scores" id="reportQuarterScores"></div></div>
 <div class="card"><h2>選手別スタッツ</h2><div class="tablewrap" id="statsTables"></div></div>
 <div class="card" id="teamShootingSummary"></div><div class="card" id="shotAnalysisCard"></div><div class="card"><h2>クォーター別得点</h2><div class="tablewrap" id="periodTable"></div></div>
 <div class="card no-print"><h2>データ出力</h2><div class="toolbar"><button class="primary" onclick="generatePNG()">スコアシート形式PNGを作成</button><button onclick="downloadBackup()">記録データを保存</button><label style="display:flex;align-items:center;gap:6px">バックアップ読込<input type="file" accept="application/json" onchange="loadBackup(event)" style="width:auto"></label></div><p class="muted">「スコアシート形式PNGを作成」→「画像を保存（PNG）」を押してください。保存できない場合は画像を長押しするか、画像を新しいタブで開いて保存してください。</p><div id="pngOutput" style="margin-top:12px"></div></div>
@@ -1681,6 +1682,14 @@ function visibleReportPlayers(t){
  return state[t].map((p,i)=>({player:p,index:i})).filter(({index})=>hasPlayedForReport(t,index));
 }
 function renderReport(){let hs=state.events.filter(e=>e.team==='home').reduce((s,e)=>s+e.points,0),as=state.events.filter(e=>e.team==='away').reduce((s,e)=>s+e.points,0);$('rHomeName').textContent=state.homeName;$('rAwayName').textContent=state.awayName;$('rHomeScore').textContent=hs;$('rAwayScore').textContent=as;
+ const reportQ=$('reportQuarterScores');
+ if(reportQ){
+  const periods=allPeriods();
+  reportQ.innerHTML='<div class="quarter-live-head"><span>Q</span><span>'+esc(teamLabel('home'))+'</span><span>得点</span><span>'+esc(teamLabel('away'))+'</span></div>'+periods.map(p=>{
+   const points=t=>state.events.filter(e=>e.team===t&&Number(e.period)===Number(p)).reduce((sum,e)=>sum+(Number(e.points)||0),0);
+   return '<div class="quarter-live-row"><strong>'+esc(periodName(p))+'</strong><span>'+points('home')+'</span><b>－</b><span>'+points('away')+'</span></div>';
+  }).join('');
+ }
  let cols=['背番号','選手名','1Q','2Q','3Q','4Q','PTS','2P 成功/試投','2P%','3P 成功/試投','3P%','FG 成功/試投','FG%','FT 成功/試投','FT%','AST','OREB','DREB','REB','TO','STL','BLK','PF'];const ratio=(m,a)=>a?(100*m/a).toFixed(1)+'%':'—';const rateCell=(m,a)=>`<td class="${a>0&&m/a>=.8?'high-stat':''}">${ratio(m,a)}</td>`;const rebCell=n=>`<td class="${n>=10?'high-stat':''}">${n}</td>`;
  $('statsTables').innerHTML=['home','away'].map(t=>`<h3>${esc(teamLabel(t))}</h3><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${totals(t).map((x,i)=>({...x,_index:i})).filter(x=>hasPlayedForReport(t,x._index)).sort((a,b)=>Number(a.no)-Number(b.no)).map(x=>`<tr><td>${esc(x.no)}</td><td>${esc(x.name)}</td>${[1,2,3,4].map(q=>`<td>${participationSlash(t,x._index,q)}</td>`).join('')}<td>${x.PTS}</td><td>${x.TWO_M}/${x.TWO_A} (${ratio(x.TWO_M,x.TWO_A)})</td>${rateCell(x.TWO_M,x.TWO_A)}<td>${x.THREE_M}/${x.THREE_A} (${ratio(x.THREE_M,x.THREE_A)})</td>${rateCell(x.THREE_M,x.THREE_A)}<td>${x.FGM}/${x.FGA} (${ratio(x.FGM,x.FGA)})</td>${rateCell(x.FGM,x.FGA)}<td>${x.FTM}/${x.FTA} (${ratio(x.FTM,x.FTA)})</td>${rateCell(x.FTM,x.FTA)}<td>${x.AST}</td>${rebCell(x.OREB)}${rebCell(x.DREB)}${rebCell(x.REB)}<td>${x.TO}</td><td>${x.STL}</td><td>${x.BLK}</td><td>${x.PF}</td></tr>`).join('')}</tbody></table>`).join('');
  const teamTotals=['home','away'].map(t=>{const all=totals(t);const sum=k=>all.reduce((v,p)=>v+p[k],0);return {name:teamLabel(t),pts:sum('PTS'),twoM:sum('TWO_M'),twoA:sum('TWO_A'),threeM:sum('THREE_M'),threeA:sum('THREE_A'),fgM:sum('FGM'),fgA:sum('FGA'),ftM:sum('FTM'),ftA:sum('FTA'),pf:sum('PF'),reb:sum('REB'),ast:sum('AST'),to:sum('TO')}});
