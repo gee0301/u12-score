@@ -1,8 +1,9 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.59 iPad mini・iPhone・iPad オフラインHTML</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.81</title>
 <style>
 :root{--navy:#183153;--blue:#245ca6;--bg:#edf1f6;--line:#c8d1dc;--green:#e7f5eb;--red:#fff0ef}
+/* Ver.81: stale title and duplicate record instructions cleaned; scoring controls preserved. */
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#182333;font-family:-apple-system,BlinkMacSystemFont,"Yu Gothic",sans-serif}
 header{background:var(--navy);color:white;padding:10px 12px;position:sticky;top:0;z-index:10}h1{font-size:18px;margin:0 0 8px}
 nav{display:flex;gap:6px;overflow:auto}nav button{white-space:nowrap}
@@ -1073,7 +1074,7 @@ body.history-mode-always #record .recent-card .history-entry-text{font-size:10px
 <div class="card quarter-live-card"><h2>Q別 得点</h2><div id="quarterLiveScores" class="quarter-live-scores" aria-live="polite"></div></div>
 <div class="record-layout">
 <div class="card team-panel"><h2 id="homeCourtTitle">自チーム</h2><div id="homePeriodFouls" class="period-team-fouls" aria-live="polite">1Q チームF：0</div><h3>出場中の5人</h3><div class="court-five" id="homeFive"></div><div class="toolbar" style="margin:9px 0"><button id="homeSwapButton" class="primary" onclick="openSub('home')">選手変更</button><button onclick="openAdd('home')">＋選手</button></div><h3>控え選手</h3><div class="bench" id="homeBench"></div></div>
-<div class="card center-commands"><h2>記録コマンド</h2><div class="selected-banner" id="selectedBanner">中央のコマンドを選び、左右の選手をタップ</div><p class="muted" style="margin:10px 0">① 中央のコマンドを選択 → ② 左右の出場選手をタップ</p><div class="statgrid" id="commandStats"></div><p class="muted" id="commandHint">出場中の選手を選び、中央のコマンドを押してください。</p></div>
+<div class="card center-commands" aria-label="記録項目"><div class="selected-banner" id="selectedBanner">中央のコマンドを選び、左右の選手をタップ</div><div class="statgrid" id="commandStats"></div><p class="muted" id="commandHint">出場中の選手を選び、中央のコマンドを押してください。</p></div>
 <div class="card team-panel"><h2 id="awayCourtTitle">相手チーム</h2><div id="awayPeriodFouls" class="period-team-fouls" aria-live="polite">1Q チームF：0</div><h3>出場中の5人</h3><div class="court-five" id="awayFive"></div><div class="toolbar" style="margin:9px 0"><button id="awaySwapButton" class="primary" onclick="openSub('away')">選手変更</button><button onclick="openAdd('away')">＋選手</button></div><h3>控え選手</h3><div class="bench" id="awayBench"></div></div>
 </div>
 <div class="card recent-card"><div class="recent-heading"><h2>Q別 記録履歴</h2><div class="history-controls"><label class="history-mode-picker">履歴表示<select id="historyDisplayMode" onchange="setHistoryDisplayMode(this.value)"><option value="all">全件表示</option><option value="always">常時表示</option><option value="two">最新2行</option></select></label><label class="history-team-picker">表示するチーム<select id="historyTeamSelect" onchange="setHistoryTeam(this.value)"><option value="all">両チーム</option><option value="home">自チーム</option><option value="away">相手チーム</option></select></label><label class="history-period-picker">表示するQ<select id="historyPeriodSelect" onchange="setHistoryPeriod(this.value)"></select></label></div></div><p class="muted">選択したQの全記録を新しい順に表示します。「訂正」で選手・項目・Qを修正できます。</p><div class="log" id="eventLog"></div></div>
