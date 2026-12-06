@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.83</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.84</title>
 <style>
 :root{--navy:#183153;--blue:#245ca6;--bg:#edf1f6;--line:#c8d1dc;--green:#e7f5eb;--red:#fff0ef}
 /* Ver.81: stale title and duplicate record instructions cleaned; scoring controls preserved. */
@@ -1589,6 +1589,8 @@ function chooseCommand(code){if(swapTeam)return alert('交代を完了または�
 function regulationPeriods(){return 4}
 function periodName(p){return p>regulationPeriods()?'OT'+(p-regulationPeriods()):p+'Q'}
 function allPeriods(){return Array.from({length:regulationPeriods()+3},(_,i)=>i+1)}
+function hasPeriodRecord(p){return state.events.some(e=>Number(e.period)===Number(p))}
+function displayPeriods(){return allPeriods().filter(p=>p<=regulationPeriods()||hasPeriodRecord(p))}
 function populatePeriods(){['periodSelect','eventPeriod'].forEach(id=>{let el=$(id);if(el){el.innerHTML=allPeriods().map(p=>`<option value="${p}">${periodName(p)}</option>`).join('');el.value=currentPeriod}})}
 function teamLabel(t){return t==='home'?state.homeName:state.awayName}
 function playerLabel(p){return (p.no?'#'+p.no+' ':'')+(p.name||'未設定')}
@@ -1601,7 +1603,7 @@ function statButton(code,label,points){return `<button class="statbtn" onclick="
 function renderQuarterLiveScores(){
  const el=$('quarterLiveScores');if(!el)return;
  const through=Math.max(1,Math.min(Number(currentPeriod)||1,regulationPeriods()+3));
- const rows=Array.from({length:through},(_,i)=>i+1);
+ const rows=Array.from({length:through},(_,i)=>i+1).filter(p=>p<=regulationPeriods()||hasPeriodRecord(p));
  el.innerHTML='<div class="quarter-live-head"><span>Q</span><span>'+esc(teamLabel('home'))+'</span><span>得点</span><span>'+esc(teamLabel('away'))+'</span></div>'+rows.map(p=>{
   const points=t=>state.events.filter(e=>e.team===t&&Number(e.period)===p).reduce((sum,e)=>sum+(Number(e.points)||0),0);
   return '<div class="quarter-live-row'+(p===Number(currentPeriod)?' current':'')+'"><strong>'+esc(periodName(p))+'</strong><span>'+points('home')+'</span><b>－</b><span>'+points('away')+'</span></div>';
@@ -1849,7 +1851,7 @@ function visibleReportPlayers(t){
 function renderReport(){let hs=state.events.filter(e=>e.team==='home').reduce((s,e)=>s+e.points,0),as=state.events.filter(e=>e.team==='away').reduce((s,e)=>s+e.points,0);$('rHomeName').textContent=state.homeName;$('rAwayName').textContent=state.awayName;$('rHomeScore').textContent=hs;$('rAwayScore').textContent=as;
  const reportQ=$('reportQuarterScores');
  if(reportQ){
-  const periods=allPeriods();
+  const periods=displayPeriods();
   reportQ.innerHTML='<div class="quarter-live-head"><span>Q</span><span>'+esc(teamLabel('home'))+'</span><span>得点</span><span>'+esc(teamLabel('away'))+'</span></div>'+periods.map(p=>{
    const points=t=>state.events.filter(e=>e.team===t&&Number(e.period)===Number(p)).reduce((sum,e)=>sum+(Number(e.points)||0),0);
    return '<div class="quarter-live-row"><strong>'+esc(periodName(p))+'</strong><span>'+points('home')+'</span><b>－</b><span>'+points('away')+'</span></div>';
@@ -1859,7 +1861,7 @@ function renderReport(){let hs=state.events.filter(e=>e.team==='home').reduce((s
  $('statsTables').innerHTML=['home','away'].map(t=>`<h3>${esc(teamLabel(t))}</h3><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${totals(t).map((x,i)=>({...x,_index:i})).filter(x=>hasPlayedForReport(t,x._index)).sort((a,b)=>Number(a.no)-Number(b.no)).map(x=>`<tr><td>${esc(x.no)}</td><td>${esc(x.name)}</td>${[1,2,3,4].map(q=>`<td>${participationSlash(t,x._index,q)}</td>`).join('')}<td>${x.PTS}</td><td>${x.TWO_M}/${x.TWO_A} (${ratio(x.TWO_M,x.TWO_A)})</td>${rateCell(x.TWO_M,x.TWO_A)}<td>${x.THREE_M}/${x.THREE_A} (${ratio(x.THREE_M,x.THREE_A)})</td>${rateCell(x.THREE_M,x.THREE_A)}<td>${x.FGM}/${x.FGA} (${ratio(x.FGM,x.FGA)})</td>${rateCell(x.FGM,x.FGA)}<td>${x.FTM}/${x.FTA} (${ratio(x.FTM,x.FTA)})</td>${rateCell(x.FTM,x.FTA)}<td>${x.AST}</td>${rebCell(x.OREB)}${rebCell(x.DREB)}${rebCell(x.REB)}<td>${x.TO}</td><td>${x.STL}</td><td>${x.BLK}</td><td>${x.PF}</td></tr>`).join('')}</tbody></table>`).join('');
  const teamTotals=['home','away'].map(t=>{const all=totals(t);const sum=k=>all.reduce((v,p)=>v+p[k],0);return {name:teamLabel(t),pts:sum('PTS'),twoM:sum('TWO_M'),twoA:sum('TWO_A'),threeM:sum('THREE_M'),threeA:sum('THREE_A'),fgM:sum('FGM'),fgA:sum('FGA'),ftM:sum('FTM'),ftA:sum('FTA'),pf:sum('PF'),reb:sum('REB'),ast:sum('AST'),to:sum('TO')}});
  $('teamShootingSummary').innerHTML='<h2>チーム全体のシュート集計</h2><div class="tablewrap"><table><thead><tr><th>チーム</th><th>得点</th><th>2P 成功/試投</th><th>2P成功率</th><th>3P 成功/試投</th><th>3P成功率</th><th>FG 成功/試投</th><th>FG成功率</th><th>FT 成功/試投</th><th>FT成功率</th><th>ファウル</th><th>リバウンド</th><th>アシスト</th><th>TO</th></tr></thead><tbody>'+teamTotals.map(x=>`<tr><th>${esc(x.name)}</th><td>${x.pts}</td><td>${x.twoM}/${x.twoA} (${ratio(x.twoM,x.twoA)})</td>${rateCell(x.twoM,x.twoA)}<td>${x.threeM}/${x.threeA} (${ratio(x.threeM,x.threeA)})</td>${rateCell(x.threeM,x.threeA)}<td>${x.fgM}/${x.fgA} (${ratio(x.fgM,x.fgA)})</td>${rateCell(x.fgM,x.fgA)}<td>${x.ftM}/${x.ftA} (${ratio(x.ftM,x.ftA)})</td>${rateCell(x.ftM,x.ftA)}<td>${x.pf}</td>${rebCell(x.reb)}<td>${x.ast}</td><td>${x.to}</td></tr>`).join('')+'</tbody></table></div>';
- $('periodTable').innerHTML='<table><tr><th>チーム</th>'+allPeriods().map(p=>`<th>${periodName(p)}</th>`).join('')+'<th>合計</th></tr>'+['home','away'].map(t=>{let a=allPeriods().map(p=>state.events.filter(e=>e.team===t&&e.period===p).reduce((s,e)=>s+e.points,0));return `<tr><th>${esc(teamLabel(t))}</th>${a.map(v=>`<td>${v}</td>`).join('')}<td>${a.reduce((s,v)=>s+v,0)}</td></tr>`}).join('')+'</table>'
+ const visiblePeriods=displayPeriods();$('periodTable').innerHTML='<table><tr><th>チーム</th>'+visiblePeriods.map(p=>`<th>${periodName(p)}</th>`).join('')+'<th>合計</th></tr>'+['home','away'].map(t=>{let a=visiblePeriods.map(p=>state.events.filter(e=>e.team===t&&Number(e.period)===Number(p)).reduce((s,e)=>s+e.points,0));return `<tr><th>${esc(teamLabel(t))}</th>${a.map(v=>`<td>${v}</td>`).join('')}<td>${a.reduce((s,v)=>s+v,0)}</td></tr>`}).join('')+'</table>'
  renderShotAnalysis();
 }
 function eventSymbols(events,sym){
@@ -1886,7 +1888,7 @@ function generatePNG(){
  drawText('大会：'+(state.eventName||'　　　　　　　')+'　試合内容：'+(state.matchType||'練習試合')+'　試合日：'+state.gameDate+' '+(state.gameTime||''),margin,75,19);
  drawText(`${state.homeName}　${sumPoints('home')}　―　${sumPoints('away')}　${state.awayName}`,margin,110,25,true);
  // 試合合計の直下に、Qごとの得点を独立した帯で大きく表示。
- const scorePeriods=allPeriods();
+ const scorePeriods=displayPeriods();
  const qBandY=132,qBandH=54;
  ctx.fillStyle='#e9eff5';ctx.fillRect(margin,qBandY,W-2*margin,qBandH);
  ctx.strokeStyle='#9aaabd';ctx.lineWidth=1;ctx.strokeRect(margin,qBandY,W-2*margin,qBandH);
@@ -1940,9 +1942,11 @@ function generatePNG(){
    }x+=w;});line(W-margin,y,W-margin,y+summaryRowH);y+=summaryRowH;line(margin,y,W-margin,y);return y+10;
  }
  let y=section('home',headH);y=section('away',y);
+ const visibleOTPeriods=displayPeriods().filter(p=>p>regulationPeriods());
+ if(visibleOTPeriods.length){
  drawText('延長戦（オーバータイム）記録',margin,y+26,21,true);y+=39;
- for(const ot of [1,2,3]){
-  const p=regulationPeriods()+ot;
+ for(const p of visibleOTPeriods){
+  const ot=p-regulationPeriods();
   const details=['home','away'].map(t=>{
    const ev=state.events.filter(e=>e.team===t&&Number(e.period)===p);
    const count=c=>ev.filter(e=>e.code===c).length;
@@ -1950,6 +1954,7 @@ function generatePNG(){
    return `${teamLabel(t)} ${points}点 / 2P ${count('2PM')}/${count('2PM')+count('2PA')} / 3P ${count('3PM')}/${count('3PM')+count('3PA')} / FT ${count('FTM')}/${count('FTM')+count('FTA')} / OR ${count('OREB')} / DR ${count('DREB')} / F ${count('PF')}`;
   });
   drawText('OT'+ot,margin,y+19,17,true);drawText(details[0],margin+70,y+19,15);drawText(details[1],margin+70,y+42,15);y+=62;
+ }
  }
  drawText('記号：FT IN ①（成功本数分）・FT OUT 1（失敗本数分）　② 2点IN　2 2点OUT　③ 3点IN　3 3点OUT　OR / DR　F ファウル　A アシスト　D / P / T ターンオーバー',margin,H-23,14);
  const out=$('pngOutput');out.innerHTML='';
