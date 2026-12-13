@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.93</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.94</title>
 <style>
 :root{--navy:#183153;--blue:#245ca6;--bg:#edf1f6;--line:#c8d1dc;--green:#e7f5eb;--red:#fff0ef}
 /* Ver.81: stale title and duplicate record instructions cleaned; scoring controls preserved. */
@@ -1412,14 +1412,23 @@ function changeQuarter(value){
 }
 function beginQuarterLineup(target,isStart){
  ensureLineups();
- lineupWizard={target,previous:currentPeriod,isStart:!!isStart,step:0,numbers:{},inputMode:{home:(rosterMethods.home==='quarter'||state.home.filter(p=>String(p.no).trim()).length<5)?'keypad':'roster',away:(rosterMethods.away==='quarter'||state.away.filter(p=>String(p.no).trim()).length<5)?'keypad':'roster'}};quarterKeypadSlot=0;quarterEntryDigits='';
+ // Q選択を確定するまでは、テンキー入力で新規作成した選手を仮登録として扱う。
+ // キャンセル時に元の名簿へ戻せるよう、開始時点の人数を記録する。
+ lineupWizard={target,previous:currentPeriod,isStart:!!isStart,step:0,numbers:{},rosterLengths:{home:state.home.length,away:state.away.length},inputMode:{home:(rosterMethods.home==='quarter'||state.home.filter(p=>String(p.no).trim()).length<5)?'keypad':'roster',away:(rosterMethods.away==='quarter'||state.away.filter(p=>String(p.no).trim()).length<5)?'keypad':'roster'}};quarterKeypadSlot=0;quarterEntryDigits='';
  showQuarterLineupStep();
 }
 function cancelQuarterLineup(){
  if(!lineupWizard)return;
  const wasStart=lineupWizard.isStart;
+ const original=lineupWizard.rosterLengths||{};
+ // 入力途中に作られた選手だけを取り消し、開始前から存在する名簿は変更しない。
+ for(const t of ['home','away']){
+  const keep=Number.isInteger(original[t])?original[t]:state[t].length;
+  if(state[t].length>keep)state[t].splice(keep);
+ }
+ ensureLineups();
  lineupWizard=null;
- closeModal();refresh();
+ saveAll();renderRosters();closeModal();refresh();
  if(wasStart)openStartup();
 }
 // Ver.59: HOME is selected from pasted roster; AWAY is entered on keypad each Q.
