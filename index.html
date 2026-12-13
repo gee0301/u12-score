@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.86</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.87</title>
 <style>
 :root{--navy:#183153;--blue:#245ca6;--bg:#edf1f6;--line:#c8d1dc;--green:#e7f5eb;--red:#fff0ef}
 /* Ver.81: stale title and duplicate record instructions cleaned; scoring controls preserved. */
@@ -1821,17 +1821,25 @@ function editEvent(id){
  const codes=statDefs.filter(d=>d[0]!=='FT').map(d=>({code:d[0],label:d[1]}));
  codes.push({code:'FTM',label:'FT IN ①'},{code:'FTA',label:'FT OUT 1'});
  const playerOptions=t=>state[t].map((p,i)=>`<option value="${i}">${esc(playerLabel(p))}</option>`).join('');
- openModal(`<div class="edit-history-dialog"><h2>記録の訂正</h2><p class="muted">変更内容を保存すると得点・個人ファール・チームファールも再計算します。FTの訂正は1投単位です。</p><label>Q<select id="editEventPeriod">${allPeriods().map(p=>`<option value="${p}">${periodName(p)}</option>`).join('')}</select></label><label>チーム<select id="editEventTeam" onchange="updateEditEventPlayers()"><option value="home">自チーム</option><option value="away">相手チーム</option></select></label><label>選手<select id="editEventPlayer"></select></label><label>記録項目<select id="editEventCode">${codes.map(d=>`<option value="${d.code}">${esc(d.label)}</option>`).join('')}</select></label><div class="toolbar" style="margin-top:14px"><button class="primary" onclick="saveEditedEvent()">訂正を保存</button><button onclick="closeModal()">戻る</button></div></div>`);
+ openModal(`<div class="edit-history-dialog"><h2>記録の訂正</h2><p class="muted">変更内容を保存すると得点・個人ファール・チームファールも再計算します。FTの訂正は1投単位です。選手・チーム・Qを変更した投球は元の一括取消グループから切り離されます。</p><label>Q<select id="editEventPeriod">${allPeriods().map(p=>`<option value="${p}">${periodName(p)}</option>`).join('')}</select></label><label>チーム<select id="editEventTeam" onchange="updateEditEventPlayers()"><option value="home">自チーム</option><option value="away">相手チーム</option></select></label><label>選手<select id="editEventPlayer"></select></label><label>記録項目<select id="editEventCode">${codes.map(d=>`<option value="${d.code}">${esc(d.label)}</option>`).join('')}</select></label><div class="toolbar" style="margin-top:14px"><button class="primary" onclick="saveEditedEvent()">訂正を保存</button><button onclick="closeModal()">戻る</button></div></div>`);
  window.editingEventId=String(e.id);$('editEventPeriod').value=String(e.period);$('editEventTeam').value=e.team;updateEditEventPlayers();$('editEventPlayer').value=String(e.playerIndex);$('editEventCode').value=e.code;
 }
 function updateEditEventPlayers(){const t=$('editEventTeam').value;$('editEventPlayer').innerHTML=state[t].map((p,i)=>`<option value="${i}">${esc(playerLabel(p))}</option>`).join('')}
 function saveEditedEvent(){
- const e=state.events.find(x=>String(x.id)===window.editingEventId);if(!e)return;
+ const e=state.events.find(x=>String(x.id)===window.editingEventId);if(!e){alert('訂正対象の記録が見つかりません');return}
  const team=$('editEventTeam').value,playerIndex=Number($('editEventPlayer').value),period=Number($('editEventPeriod').value),code=$('editEventCode').value;
- if(!state[team]?.[playerIndex]||!allPeriods().includes(period)){alert('Q・選手を確認してください');return}
+ const allowed=statDefs.filter(d=>d[0]!=='FT').some(d=>d[0]===code)||code==='FTM'||code==='FTA';
+ if(!['home','away'].includes(team)||!Number.isInteger(playerIndex)||!state[team]?.[playerIndex]||!allPeriods().includes(period)||!allowed){alert('Q・チーム・選手・記録項目を確認してください');return}
  const def=statDefs.find(d=>d[0]===code);const label=def?def[1]:code==='FTM'?'FT IN ①':'FT OUT 1';
  const points=def?def[2]:code==='FTM'?1:0;
- if(e.ftBatch&&!['FTM','FTA'].includes(code)){delete e.ftBatch;delete e.ftShotNumber}
+ const wasFT=e.code==='FTM'||e.code==='FTA',willBeFT=code==='FTM'||code==='FTA';
+ const identityChanged=e.team!==team||Number(e.playerIndex)!==playerIndex||Number(e.period)!==period;
+ // FTの一括取消グループは、同じ選手・チーム・Qのまま結果だけ訂正した場合に限って維持。
+ // 選手・チーム・Qが変わる場合はこの1投だけを元グループから切り離す。
+ if(wasFT&&(!willBeFT||identityChanged)){delete e.ftBatch;delete e.ftShotNumber}
+ // 通常記録をFTへ変更した場合や、旧形式でグループIDのないFTは単独グループとして扱う。
+ if(willBeFT&&!e.ftBatch)e.ftBatch='ft_edit_'+Date.now()+'_'+Math.random();
+ if(!willBeFT){delete e.ftBatch;delete e.ftShotNumber}
  e.team=team;e.playerIndex=playerIndex;e.player=playerLabel(state[team][playerIndex]);e.period=period;e.code=code;e.label=label;e.points=points;
  if(!isShotCode(code)){delete e.shotX;delete e.shotY}
  historyPeriod=period;saveAll();closeModal();refresh();
