@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.87</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.88</title>
 <style>
 :root{--navy:#183153;--blue:#245ca6;--bg:#edf1f6;--line:#c8d1dc;--green:#e7f5eb;--red:#fff0ef}
 /* Ver.81: stale title and duplicate record instructions cleaned; scoring controls preserved. */
@@ -1573,15 +1573,15 @@ function updateInitialSelection(){
  const el=$('initialSelectionStatus');if(el){el.textContent=`${n}/5人を選択中${n===5?'（確定できます）':'（5人選択してください）'}`;el.classList.toggle('sub-invalid',n!==5)}
 }
 function applyInitialLineup(t){
+ if(!['home','away'].includes(t))return alert('チームを確認してください');
  const arr=[...document.querySelectorAll('.subInitial:checked')].map(x=>Number(x.value));
- if(arr.length!==5)return alert('5人を選択してください');
+ if(arr.length!==5||arr.some(i=>!Number.isInteger(i)||i<0||i>=state[t].length)||new Set(arr).size!==5)return alert('登録済みの異なる選手を5人選択してください');
  state.lineups[t]=arr;markParticipation(t);saveAll();closeModal();refresh();
 }
-function subSelections(){
- return {
-  outs:[...document.querySelectorAll('.subOut:checked')].map(x=>Number(x.value)),
-  ins:[...document.querySelectorAll('.subIn:checked')].map(x=>Number(x.value))
- };
+function subSelections(t){
+ const root=document.querySelector('.multi-sub-dialog')||document;
+ const read=selector=>[...root.querySelectorAll(selector+':checked')].map(x=>Number(x.value));
+ return {outs:read('.subOut'),ins:read('.subIn')};
 }
 function updateSubSelection(t){
  const {outs,ins}=subSelections();
@@ -1593,13 +1593,17 @@ function updateSubSelection(t){
  if(confirm){confirm.disabled=false;confirm.textContent=valid?`${outs.length}人の選手変更を確定`:'選手変更を確定';}
 }
 function applySub(t){
- const {outs,ins}=subSelections();
- if(!outs.length||outs.length!==ins.length)return alert(`変更する人数が一致していません。\nOUT：${outs.length}人　IN：${ins.length}人\n両方を同じ人数にしてください。`);
+ if(!['home','away'].includes(t))return alert('チームを確認してください');
+ const {outs,ins}=subSelections(t);
+ if(!outs.length||outs.length>5||outs.length!==ins.length)return alert(`変更する人数が一致していません。\nOUT：${outs.length}人　IN：${ins.length}人\n両方を1〜5人で同じ人数にしてください。`);
  ensureLineups();
  const prev=[...state.lineups[t]];
- if(prev.length!==5)return alert('出場中の5人を先に設定してください');
- if(outs.some(i=>!prev.includes(i))||ins.some(i=>prev.includes(i))||new Set([...prev.filter(i=>!outs.includes(i)),...ins]).size!==5)return alert('交代する選手を再選択してください');
- state.lineups[t]=[...prev.filter(i=>!outs.includes(i)),...ins];
+ if(prev.length!==5||new Set(prev).size!==5||prev.some(i=>!Number.isInteger(i)||i<0||i>=state[t].length))return alert('出場中の5人を先に正しく設定してください');
+ if([...outs,...ins].some(i=>!Number.isInteger(i)||i<0||i>=state[t].length)||new Set(outs).size!==outs.length||new Set(ins).size!==ins.length)return alert('選手番号が重複、または登録外です。選び直してください');
+ if(outs.some(i=>!prev.includes(i))||ins.some(i=>prev.includes(i)))return alert('OUTは出場中、INは控え選手から選んでください');
+ const next=prev.filter(i=>!outs.includes(i)).concat(ins);
+ if(next.length!==5||new Set(next).size!==5)return alert('交代後の出場選手が5人になりません。選び直してください');
+ state.lineups[t]=next;
  state.substitutions=state.substitutions||[];
  state.substitutions.push({team:t,period:currentPeriod,from:outs.map(i=>state[t][i].no),to:ins.map(i=>state[t][i].no),time:new Date().toLocaleTimeString('ja-JP')});
  selectedPlayer=null;swapTeam=null;swapOut=null;
