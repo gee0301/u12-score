@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.90</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.91</title>
 <style>
 :root{--navy:#183153;--blue:#245ca6;--bg:#edf1f6;--line:#c8d1dc;--green:#e7f5eb;--red:#fff0ef}
 /* Ver.81: stale title and duplicate record instructions cleaned; scoring controls preserved. */
@@ -1919,7 +1919,9 @@ function eventSymbols(events,sym){
 function pct(m,a){return a?(100*m/a).toFixed(1)+'%':'—'}
 function generatePNG(){
  const c=document.createElement('canvas'),ctx=c.getContext('2d');
- const W=1800, margin=30, headH=210, rowH=31, sectionH=108, summaryRowH=66, homeRows=visibleReportPlayers('home').length, awayRows=visibleReportPlayers('away').length, sectionHeight=n=>sectionH+rowH*(n+1)+summaryRowH+10, H=headH+sectionHeight(homeRows)+sectionHeight(awayRows)+310;
+ const visibleOTPeriods=displayPeriods().filter(p=>p>regulationPeriods());
+ const otDetailRows=visibleOTPeriods.reduce((sum,p)=>sum+['home','away'].reduce((n,t)=>n+new Set([...(state.participationMarks?.[t]?.[p]||[]),...state.events.filter(e=>e.team===t&&Number(e.period)===Number(p)).map(e=>Number(e.playerIndex))].filter(i=>Number.isInteger(i)&&i>=0&&i<state[t].length)).size,0),0);
+ const W=1800, margin=30, headH=210, rowH=31, sectionH=108, summaryRowH=66, homeRows=visibleReportPlayers('home').length, awayRows=visibleReportPlayers('away').length, sectionHeight=n=>sectionH+rowH*(n+1)+summaryRowH+10, H=headH+sectionHeight(homeRows)+sectionHeight(awayRows)+310+otDetailRows*20;
  c.width=W;c.height=H;ctx.fillStyle='white';ctx.fillRect(0,0,W,H);
  const drawText=(str,x,y,size=15,bold=false,align='left')=>{ctx.fillStyle='#172538';ctx.font=(bold?'bold ':'')+size+'px sans-serif';ctx.textAlign=align;ctx.fillText(String(str??''),x,y)};
  const drawHighlight=(str,x,y,size=15,red=false,align='left')=>{ctx.save();ctx.fillStyle=red?'#d71920':'#172538';ctx.font=(red?'900 ':'bold ')+size+'px sans-serif';ctx.textAlign=align;ctx.fillText(String(str??''),x,y);ctx.restore()};
@@ -1982,7 +1984,6 @@ function generatePNG(){
    }x+=w;});line(W-margin,y,W-margin,y+summaryRowH);y+=summaryRowH;line(margin,y,W-margin,y);return y+10;
  }
  let y=section('home',headH);y=section('away',y);
- const visibleOTPeriods=displayPeriods().filter(p=>p>regulationPeriods());
  if(visibleOTPeriods.length){
  drawText('延長戦（オーバータイム）記録',margin,y+26,21,true);y+=39;
  for(const p of visibleOTPeriods){
@@ -1994,6 +1995,18 @@ function generatePNG(){
    return `${teamLabel(t)} ${points}点 / 2P ${count('2PM')}/${count('2PM')+count('2PA')} / 3P ${count('3PM')}/${count('3PM')+count('3PA')} / FT ${count('FTM')}/${count('FTM')+count('FTA')} / OR ${count('OREB')} / DR ${count('DREB')} / F ${count('PF')}`;
   });
   drawText('OT'+ot,margin,y+19,17,true);drawText(details[0],margin+70,y+19,15);drawText(details[1],margin+70,y+42,15);y+=62;
+  // 延長戦も選手別の出場・個人成績を画像に残す。
+  for(const t of ['home','away']){
+   const indices=[...(state.participationMarks?.[t]?.[p]||[]),...state.events.filter(e=>e.team===t&&Number(e.period)===Number(p)).map(e=>Number(e.playerIndex))];
+   for(const i of [...new Set(indices)].filter(i=>Number.isInteger(i)&&i>=0&&i<state[t].length)){
+    const player=state[t][i],ev=state.events.filter(e=>e.team===t&&e.playerIndex===i&&Number(e.period)===Number(p));
+    const count=code=>ev.filter(e=>e.code===code).length,pts=ev.reduce((n,e)=>n+(Number(e.points)||0),0);
+    const twoM=count('2PM'),twoA=twoM+count('2PA'),threeM=count('3PM'),threeA=threeM+count('3PA'),ftM=count('FTM'),ftA=ftM+count('FTA');
+    const to=count('TO_DRIBBLE')+count('TO_PASS')+count('TO_TRAVEL');
+    drawText(teamLabel(t)+' '+playerLabel(player)+'：'+pts+'点 / 2P '+twoM+'/'+twoA+' / 3P '+threeM+'/'+threeA+' / FT '+ftM+'/'+ftA+' / AST '+count('AST')+' / REB '+(count('OREB')+count('DREB'))+' / TO '+to+' / F '+count('PF'),margin+70,y+14,13);
+    y+=20;
+   }
+  }
  }
  }
  drawText('記号：FT IN ①（成功本数分）・FT OUT 1（失敗本数分）　② 2点IN　2 2点OUT　③ 3点IN　3 3点OUT　OR / DR　F ファウル　A アシスト　D / P / T ターンオーバー',margin,H-23,14);
