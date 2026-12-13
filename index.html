@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.89</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.90</title>
 <style>
 :root{--navy:#183153;--blue:#245ca6;--bg:#edf1f6;--line:#c8d1dc;--green:#e7f5eb;--red:#fff0ef}
 /* Ver.81: stale title and duplicate record instructions cleaned; scoring controls preserved. */
@@ -1711,6 +1711,7 @@ function commitShotLocation(x,y){
  }else{
   const {team,index,code}=draft;
   if(!state[team]?.[index]||!isShotCode(code)){cancelShotLocation();return}
+  if(!isCurrentlyOnCourt(team,index)){alert('記録時点で出場中の選手ではないため、シュートを保存できません。');cancelShotLocation();return}
   const def=statDefs.find(v=>v[0]===code);if(!def){cancelShotLocation();return}
   state.events.push({id:Date.now()+'_'+Math.random(),team,playerIndex:index,player:playerLabel(state[team][index]),code,label:def[1],points:def[2],period:currentPeriod,time:new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}),shotX:x,shotY:y});
   pendingCode=null;selectedPlayer=null;
@@ -1753,7 +1754,8 @@ function renderShotAnalysis(){
  '<p class="shot-map-note">○は成功、×は失敗。位置を記録したシュートのみを表示します。位置未登録の過去データは既存の成功率集計に残ります。</p>';
 }
 
-function record(code,forcedTeam=null,forcedPlayer=null){let t=forcedTeam||selectedTeam;let i=forcedPlayer!==null?forcedPlayer:selectedPlayer;if(i===null||!state[t][i]){alert('先に出場中の選手を選択してください');return}
+function isCurrentlyOnCourt(t,i){return ['home','away'].includes(t)&&Number.isInteger(Number(i))&&(state.lineups?.[t]||[]).includes(Number(i))&&!!state[t]?.[Number(i)]}
+function record(code,forcedTeam=null,forcedPlayer=null){let t=forcedTeam||selectedTeam;let i=forcedPlayer!==null?forcedPlayer:selectedPlayer;if(i===null||!state[t]?.[i]||!isCurrentlyOnCourt(t,i)){alert('出場中の選手を選択してください。ベンチの選手には記録できません。');return}
  let d=statDefs.find(x=>x[0]===code);if(!d)return;
  if(code==='FT'){openFT(t,i);return false;}
  if(isShotCode(code)){openShotLocation(t,i,code);return false;}
@@ -1782,6 +1784,7 @@ function setFTShot(j,success){
 function commitFTShots(){
  let t=window.ftTeam,i=window.ftPlayer,results=window.ftResults;
  if(!results||!results.length||results.some(v=>v===null)||!state[t]?.[i])return;
+ if(!isCurrentlyOnCourt(t,i)){alert('記録時点で出場中の選手ではないため、FTを保存できません。');ftTotal=0;window.ftResults=[];closeModal();refresh();return;}
  let batchId='ft_'+Date.now()+'_'+Math.random();
  results.forEach((success,j)=>state.events.push({id:Date.now()+'_'+Math.random()+'_'+j,team:t,playerIndex:i,player:playerLabel(state[t][i]),code:success?'FTM':'FTA',ftBatch:batchId,ftShotNumber:j+1,label:success?'FT IN ①':'FT OUT 1',points:success?1:0,period:currentPeriod,time:new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})}));
  ftTotal=0;window.ftResults=[];pendingCode=null;selectedPlayer=null;saveAll();closeModal();refresh();
