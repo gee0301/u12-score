@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.91</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.92</title>
 <style>
 :root{--navy:#183153;--blue:#245ca6;--bg:#edf1f6;--line:#c8d1dc;--green:#e7f5eb;--red:#fff0ef}
 /* Ver.81: stale title and duplicate record instructions cleaned; scoring controls preserved. */
@@ -1384,7 +1384,7 @@ function ensureLineups(){if(!state.lineups)state.lineups={home:[],away:[]};for(c
 function openModal(html){$('modalRoot').innerHTML='<div class="modal-shade" onclick="if(event.target===this&&!lineupWizard)closeModal()"><div class="modal-content">'+html+'</div></div>'}
 function closeModal(){$('modalRoot').innerHTML=''}
 function openBulk(t){openModal(`<h2>${esc(teamLabel(t))} 一括登録</h2><p class="muted">チーム名は省略可。数字で始まる行は必ず選手として認識し、先頭の数字以降を名前として登録します（例：4あき、４　あき）。既存の選手と記録は残し、重複背番号は追加しません。</p><textarea id="bulkText" placeholder="SUNRISE\n4 山田\n5 田中\n6 佐藤"></textarea><div class="toolbar" style="margin-top:10px"><button class="primary" onclick="importBulk('${t}')">取り込む</button><button onclick="closeModal()">閉じる</button></div>`)}
-function importBulk(t){let lines=normalizeRosterText($('bulkText').value).split('\n').map(x=>x.trim()).filter(Boolean);if(!lines.length)return alert('貼り付けてください');let first=lines[0];if(!/^\d/.test(first)){state[t+'Name']=first;$(t+'Name').value=first;lines.shift()}let count=0,updated=0;for(const line of lines){let m=line.match(/^(\d+)(.*)$/);if(!m)continue;let no=String(Number(m[1])),name=m[2].replace(/^[\s,，、]+/,'').trim();let existing=state[t].find(p=>String(p.no).trim()===no);if(existing){if(name){existing.name=name;updated++}continue}state[t].push({no,name,events:[]});count++}ensureLineups();renderRosters();saveAll();closeModal();refresh();alert('新規登録：'+count+'件\n既存選手の名前更新：'+updated+'件\n合計反映：'+(count+updated)+'件')}
+function importBulk(t){let lines=normalizeRosterText($('bulkText').value).split('\n').map(x=>x.trim()).filter(Boolean);if(!lines.length)return alert('貼り付けてください');let first=lines[0];if(!/^\d/.test(first)){state[t+'Name']=first;$(t+'Name').value=first;lines.shift()}let count=0,updated=0;for(const line of lines){let m=line.match(/^(\d+)(.*)$/);if(!m)continue;let no=String(Number(m[1])),name=m[2].replace(/^[\s,，、]+/,'').trim();let existing=state[t].find(p=>/^\d+$/.test(String(p.no??'').trim())&&String(Number(p.no))===no);if(existing){if(name){existing.name=name;updated++}continue}state[t].push({no,name,events:[]});count++}ensureLineups();renderRosters();saveAll();closeModal();refresh();alert('新規登録：'+count+'件\n既存選手の名前更新：'+updated+'件\n合計反映：'+(count+updated)+'件')}
 function openAdd(t){openSmallKeypadAdd(t)}
 let addKeypadDigits='';
 function openSmallKeypadAdd(t){addKeypadDigits='';renderSmallKeypadAdd(t)}
