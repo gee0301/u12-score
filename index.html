@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.97</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.98</title>
 <style>
 :root{--navy:#183153;--blue:#245ca6;--bg:#edf1f6;--line:#c8d1dc;--green:#e7f5eb;--red:#fff0ef}
 /* Ver.81: stale title and duplicate record instructions cleaned; scoring controls preserved. */
@@ -1221,8 +1221,57 @@ body.history-mode-always #record .recent-card .history-entry-text{font-size:10px
   body.record-active #record .team-panel .court-five .player{min-height:44px!important}
 }
 
+
+/* Ver.98: selectable color themes; default is a bright, low-glare light palette. */
+:root{color-scheme:light}
+body[data-theme="light"]{--theme-bg:#f4f6f9;--theme-card:#fff;--theme-panel:#f8fafc;--theme-text:#243247;--theme-muted:#64748b;--theme-line:#d6dee8;--theme-head:#e8eef6;--theme-header:#e4edf8;--theme-header-text:#243b59;--theme-primary:#477dbb;--theme-primary-text:#fff;--theme-selected:#fff0c2;--theme-selected-line:#d8a83b;--theme-score:#edf4fc;--theme-court:#eaf5ed;--theme-court-active:#fff0c2;--theme-command:#f0f4f9;--theme-shoot:#fff1d8;--theme-rebound:#e8f5ec;--theme-turnover:#fbecea;--theme-other:#edf0f6;--theme-input:#fff;--theme-warn:#fff8e6}
+body[data-theme="sky"]{--theme-bg:#edf6fc;--theme-card:#fff;--theme-panel:#f2f9fe;--theme-text:#20384d;--theme-muted:#58758b;--theme-line:#c7dce9;--theme-head:#e1f0fa;--theme-header:#d9edf9;--theme-header-text:#204968;--theme-primary:#3986b7;--theme-primary-text:#fff;--theme-selected:#d9efff;--theme-selected-line:#62a9d2;--theme-score:#dff1fb;--theme-court:#e4f5ec;--theme-court-active:#d9efff;--theme-command:#edf7fc;--theme-shoot:#fff0d8;--theme-rebound:#e3f5e9;--theme-turnover:#fcebe8;--theme-other:#eaf2f8;--theme-input:#fff;--theme-warn:#fff7e6}
+body[data-theme="mint"]{--theme-bg:#eff7f1;--theme-card:#fff;--theme-panel:#f5faf6;--theme-text:#263d32;--theme-muted:#62796b;--theme-line:#d0e1d5;--theme-head:#e5f1e8;--theme-header:#dceee1;--theme-header-text:#294d38;--theme-primary:#4e9270;--theme-primary-text:#fff;--theme-selected:#fff0c6;--theme-selected-line:#d7ae53;--theme-score:#e4f2e8;--theme-court:#e2f3e7;--theme-court-active:#fff0c6;--theme-command:#f0f7f1;--theme-shoot:#fff1dc;--theme-rebound:#def1e4;--theme-turnover:#f9e9e6;--theme-other:#edf2ed;--theme-input:#fff;--theme-warn:#fff8e7}
+body[data-theme="lavender"]{--theme-bg:#f4f1fa;--theme-card:#fff;--theme-panel:#faf8fd;--theme-text:#382f4d;--theme-muted:#716783;--theme-line:#ded7ec;--theme-head:#eee8f7;--theme-header:#e8e0f5;--theme-header-text:#493b68;--theme-primary:#8067b4;--theme-primary-text:#fff;--theme-selected:#fff0c9;--theme-selected-line:#d6ae5a;--theme-score:#eee8f8;--theme-court:#e7f3eb;--theme-court-active:#fff0c9;--theme-command:#f4f0fa;--theme-shoot:#fff1df;--theme-rebound:#e6f3e9;--theme-turnover:#f9e9e9;--theme-other:#efebf6;--theme-input:#fff;--theme-warn:#fff8e8}
+body[data-theme="dark"]{color-scheme:dark;--theme-bg:#11151b;--theme-card:#1c222b;--theme-panel:#242c37;--theme-text:#f1f4f8;--theme-muted:#bac4d1;--theme-line:#465363;--theme-head:#303b49;--theme-header:#151d28;--theme-header-text:#f1f4f8;--theme-primary:#526f98;--theme-primary-text:#fff;--theme-selected:#625538;--theme-selected-line:#dfbd6b;--theme-score:#252e3a;--theme-court:#293a32;--theme-court-active:#625538;--theme-command:#303946;--theme-shoot:#514431;--theme-rebound:#30483b;--theme-turnover:#4b3838;--theme-other:#3a3c49;--theme-input:#252d38;--theme-warn:#403923}
+body[data-theme]{background:var(--theme-bg)!important;color:var(--theme-text)!important;color-scheme:inherit}
+body[data-theme] header{background:var(--theme-header)!important;color:var(--theme-header-text)!important;border-color:var(--theme-line)!important}
+body[data-theme] header h1{color:var(--theme-header-text)!important}
+body[data-theme] .card,body[data-theme] .modal-content,body[data-theme] .wizard-box{background:var(--theme-card)!important;color:var(--theme-text)!important;border-color:var(--theme-line)!important}
+body[data-theme] button{background:var(--theme-panel)!important;color:var(--theme-text)!important;border-color:var(--theme-line)!important}
+body[data-theme] button.primary{background:var(--theme-primary)!important;color:var(--theme-primary-text)!important;border-color:var(--theme-primary)!important}
+body[data-theme] button.sel,body[data-theme] .statbtn.sel{background:var(--theme-selected)!important;color:var(--theme-text)!important;border-color:var(--theme-selected-line)!important;box-shadow:0 0 0 2px var(--theme-selected-line) inset}
+body[data-theme] input,body[data-theme] select,body[data-theme] textarea{background:var(--theme-input)!important;color:var(--theme-text)!important;border-color:var(--theme-line)!important}
+body[data-theme] label,body[data-theme] .muted,body[data-theme] .player small,body[data-theme] .statbtn small{color:var(--theme-muted)!important}
+body[data-theme] .player{background:var(--theme-panel)!important;color:var(--theme-text)!important;border-color:var(--theme-line)!important}
+body[data-theme] .court-five .player{background:var(--theme-court)!important;color:var(--theme-text)!important;border-color:var(--theme-line)!important}
+body[data-theme] .court-five .player.active{background:var(--theme-court-active)!important;border-color:var(--theme-selected-line)!important}
+body[data-theme] .selected-banner{background:var(--theme-score)!important;color:var(--theme-text)!important}
+body[data-theme] #record>.scorebar{background:var(--theme-score)!important;border-color:var(--theme-line)!important}
+body[data-theme] #homeLabel,body[data-theme] #awayLabel,body[data-theme] #periodLabel{color:var(--theme-text)!important}
+body[data-theme] #homeScore,body[data-theme] #awayScore,body[data-theme] #report .score{color:var(--theme-primary)!important;text-shadow:none!important}
+body[data-theme] #periodSelect{background:var(--theme-panel)!important;color:var(--theme-text)!important;border-color:var(--theme-line)!important}
+body[data-theme] .quarter-live-head{color:var(--theme-muted)!important}
+body[data-theme] .quarter-live-row{background:var(--theme-panel)!important;color:var(--theme-text)!important}
+body[data-theme] .quarter-live-row.current{background:var(--theme-selected)!important;outline-color:var(--theme-selected-line)!important}
+body[data-theme] .quarter-live-row b{color:var(--theme-text)!important}
+body[data-theme] th{background:var(--theme-head)!important;color:var(--theme-text)!important}
+body[data-theme] td,body[data-theme] th{border-color:var(--theme-line)!important}
+body[data-theme] .logrow{border-color:var(--theme-line)!important}
+body[data-theme] .statbtn{background:var(--theme-command)!important;color:var(--theme-text)!important;border-color:var(--theme-line)!important}
+body[data-theme] .statbtn[data-group="shoot"]{background:var(--theme-shoot)!important}
+body[data-theme] .statbtn[data-group="rebound"]{background:var(--theme-rebound)!important}
+body[data-theme] .statbtn[data-group="turnover"]{background:var(--theme-turnover)!important}
+body[data-theme] .statbtn[data-group="other"]{background:var(--theme-other)!important}
+body[data-theme] .statbtn[data-code="2PM"],body[data-theme] .statbtn[data-code="3PM"],body[data-theme] .statbtn[data-code="FT"]{background:var(--theme-shoot)!important;color:var(--theme-text)!important;border:2px solid var(--theme-selected-line)!important}
+body[data-theme] .statbtn[data-code="2PM"] b,body[data-theme] .statbtn[data-code="3PM"] b,body[data-theme] .statbtn[data-code="FT"] b{color:var(--theme-text)!important}
+body[data-theme] .quarter-player-choice,body[data-theme] .reset-options label{background:var(--theme-panel)!important;color:var(--theme-text)!important;border-color:var(--theme-line)!important}
+body[data-theme] .quarter-player-choice:has(input:checked){background:var(--theme-selected)!important;border-color:var(--theme-selected-line)!important}
+body[data-theme] .startup-grid textarea{background:var(--theme-input)!important;color:var(--theme-text)!important;border-color:var(--theme-line)!important}
+body[data-theme] .warn{background:var(--theme-warn)!important;color:var(--theme-text)!important;border-color:var(--theme-line)!important}
+body[data-theme] .app-menu{background:var(--theme-card)!important;border-color:var(--theme-line)!important}
+body[data-theme] .app-menu button{background:var(--theme-panel)!important;color:var(--theme-text)!important}
+body[data-theme] .theme-menu-label{display:block;padding:8px;color:var(--theme-text)!important;font-size:12px}
+body[data-theme] .theme-menu-label select{min-height:40px;margin-top:5px}
+@media print{body[data-theme],body[data-theme] .card{background:white!important;color:black!important}}
+
 </style></head><body><div id="offlineStatus" role="status" aria-live="polite" style="position:fixed;bottom:calc(8px + env(safe-area-inset-bottom, 0px));right:8px;z-index:9000;background:#252b36;color:#fff;border:1px solid #697384;border-radius:9px;padding:6px 10px;font:600 12px system-ui,sans-serif;max-width:65vw;box-shadow:0 2px 9px #0005">オフライン準備を確認中…</div>
-<header class="no-print app-header"><h1>U12 バスケットボール スタッツ記録</h1><div class="menu-wrap"><button id="menuToggle" class="menu-toggle" type="button" onclick="toggleAppMenu()" aria-expanded="false" aria-controls="appMenu">☰ メニュー</button><nav id="appMenu" class="app-menu" hidden><button onclick="menuGo('setup')">試合設定</button><button onclick="menuGo('record')">試合記録</button><button onclick="menuGo('report')">集計・出力</button></nav></div></header><main>
+<header class="no-print app-header"><h1>U12 バスケットボール スタッツ記録</h1><div class="menu-wrap"><button id="menuToggle" class="menu-toggle" type="button" onclick="toggleAppMenu()" aria-expanded="false" aria-controls="appMenu">☰ メニュー</button><nav id="appMenu" class="app-menu" hidden><button onclick="menuGo('setup')">試合設定</button><button onclick="menuGo('record')">試合記録</button><button onclick="menuGo('report')">集計・出力</button><label class="theme-menu-label" for="themeSelect">画面カラー<select id="themeSelect" onchange="setAppTheme(this.value)"><option value="light">明るい標準</option><option value="sky">スカイブルー</option><option value="mint">ミントグリーン</option><option value="lavender">ラベンダー</option><option value="dark">ダーク</option></select></label></nav></div></header><main>
 <section id="setup" class="page active">
 <div class="card"><h2>試合設定</h2><div class="grid">
 <label>大会名<input id="eventName" placeholder="大会名を入力"></label><label>試合内容<select id="matchType"><option value="">選択してください</option><option value="練習試合">練習試合</option><option value="春季大会">春季大会</option><option value="夏季大会">夏季大会</option><option value="秋季大会">秋季大会</option><option value="冬季大会">冬季大会</option><option value="フレッシュ">フレッシュ</option></select></label><div class="date-time-pair"><label>試合日<input id="gameDate" type="date"></label><label>試合開始予定時刻（10分単位）<input id="gameTime" type="time" step="600"></label></div>
@@ -1253,6 +1302,20 @@ body.history-mode-always #record .recent-card .history-entry-text{font-size:10px
 </section></main><div id="modalRoot"></div>
 <div id="setupWizardRoot"></div>
 <script>
+const APP_THEME_KEY='u12_app_theme_v1';
+function setAppTheme(theme){
+ const allowed=['light','sky','mint','lavender','dark'];
+ const selected=allowed.includes(theme)?theme:'light';
+ document.body.dataset.theme=selected;
+ const picker=$('themeSelect');if(picker)picker.value=selected;
+ try{localStorage.setItem(APP_THEME_KEY,selected)}catch(e){}
+ const meta=document.querySelector('meta[name="theme-color"]');
+ if(meta){const colors={light:'#e4edf8',sky:'#d9edf9',mint:'#dceee1',lavender:'#e8e0f5',dark:'#151d28'};meta.setAttribute('content',colors[selected])}
+}
+function initAppTheme(){
+ let saved='light';try{saved=localStorage.getItem(APP_THEME_KEY)||'light'}catch(e){}
+ setAppTheme(saved);
+}
 function toggleAppMenu(){const nav=$('appMenu');nav.hidden=!nav.hidden;$('menuToggle').setAttribute('aria-expanded',String(!nav.hidden))}
 function menuGo(id){$('appMenu').hidden=true;$('menuToggle').setAttribute('aria-expanded','false');show(id)}
 document.addEventListener('click',e=>{if(!e.target.closest('.menu-wrap')&&$('appMenu')){$('appMenu').hidden=true;$('menuToggle').setAttribute('aria-expanded','false')}});
@@ -2076,6 +2139,7 @@ try{const saved=JSON.parse(localStorage.getItem('u12_home_profile_v22'));if(save
 document.querySelectorAll('#setup input,#setup select').forEach(el=>el.addEventListener('change',()=>{syncSettings();refresh()}));
 beginSetupWizard();
 initHistoryDisplayMode();
+initAppTheme();
 </script>
 <script>
 // HTTPS版のオフライン利用状況を表示。記録内容はネットワークに送信しません。
