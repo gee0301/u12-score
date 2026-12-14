@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.94</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.95</title>
 <style>
 :root{--navy:#183153;--blue:#245ca6;--bg:#edf1f6;--line:#c8d1dc;--green:#e7f5eb;--red:#fff0ef}
 /* Ver.81: stale title and duplicate record instructions cleaned; scoring controls preserved. */
@@ -1668,8 +1668,9 @@ function refresh(){
 }
 
 function isShotCode(code){return ['2PM','2PA','3PM','3PA'].includes(code)}
+function hasShotLocation(e){return e&&e.shotX!==null&&e.shotX!==undefined&&e.shotY!==null&&e.shotY!==undefined&&Number.isFinite(Number(e.shotX))&&Number.isFinite(Number(e.shotY))}
 function shotCourtSvg(events=[],interactive=false){
- const markers=events.filter(e=>Number.isFinite(Number(e.shotX))&&Number.isFinite(Number(e.shotY))).map(e=>{
+ const markers=events.filter(e=>hasShotLocation(e)).map(e=>{
   const x=Math.max(0,Math.min(1000,Number(e.shotX)))*1.024,y=Math.max(0,Math.min(1000,Number(e.shotY)))*1.024;
   const made=e.code==='2PM'||e.code==='3PM';
   return '<g><circle class="'+(made?'shot-made':'shot-missed')+'" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="15"></circle><text class="shot-mark-text" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'">'+(made?'○':'×')+'</text></g>';
@@ -1731,10 +1732,16 @@ function commitShotLocation(x,y){
 }
 function shotZone(e){
  if(e.code==='3PM'||e.code==='3PA')return '3P';
- const x=Number(e.shotX)/1000,y=Number(e.shotY)/1000,hoopY=.78;
- const dx=Math.abs(x-.5)*15,dy=Math.abs(y-hoopY)*(14/.42),distance=Math.hypot(dx,dy);
+ if(!hasShotLocation(e))return '位置未登録';
+ const x=Number(e.shotX),y=Number(e.shotY);
+ const courtLeft=14/1024*1000,courtRight=1010/1024*1000;
+ const courtTop=54/1024*1000,baseline=1010/1024*1000;
+ const hoopX=512/1024*1000,hoopY=907/1024*1000;
+ const dx=Math.abs(x-hoopX)*15/(courtRight-courtLeft);
+ const dy=Math.abs(y-hoopY)*14/(baseline-courtTop);
+ const distance=Math.hypot(dx,dy);
  if(distance<=2.2)return 'ゴール付近';
- if(dx<=2.45&&dy<=5.8)return 'ペイント';
+ if(dx<=2.45&&dy<=4.225)return 'ペイント';
  return 'ミドル';
 }
 function setShotAnalysisFilter(key,value){
@@ -1745,7 +1752,7 @@ function setShotAnalysisFilter(key,value){
 }
 function renderShotAnalysis(){
  const root=$('shotAnalysisCard');if(!root)return;
- const located=state.events.filter(e=>isShotCode(e.code)&&Number.isFinite(Number(e.shotX))&&Number.isFinite(Number(e.shotY)));
+ const located=state.events.filter(e=>isShotCode(e.code)&&hasShotLocation(e));
  if(shotAnalysisPlayer!=='all'&&shotAnalysisTeam!=='all'&&!shotAnalysisPlayer.startsWith(shotAnalysisTeam+':'))shotAnalysisPlayer='all';
  const playerOptions=['<option value="all">全選手</option>'];
  ['home','away'].forEach(t=>state[t].forEach((p,i)=>{if(located.some(e=>e.team===t&&e.playerIndex===i))playerOptions.push('<option value="'+t+':'+i+'">'+esc(teamLabel(t)+' '+playerLabel(p))+'</option>')}));
