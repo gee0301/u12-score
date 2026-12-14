@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.95</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.96</title>
 <style>
 :root{--navy:#183153;--blue:#245ca6;--bg:#edf1f6;--line:#c8d1dc;--green:#e7f5eb;--red:#fff0ef}
 /* Ver.81: stale title and duplicate record instructions cleaned; scoring controls preserved. */
@@ -1836,7 +1836,7 @@ function renderQuarterHistory(){
 }
 function eventLogRow(e){
  const player=state[e.team]?.[e.playerIndex];const name=player?playerLabel(player):(e.player||'選手不明');
- const location=Number.isFinite(Number(e.shotX))&&Number.isFinite(Number(e.shotY))?'（'+shotZone(e)+'）':'';
+ const location=hasShotLocation(e)?'（'+shotZone(e)+'）':'';
  const positionButton=isShotCode(e.code)?'<button type="button" class="shot-position-btn" data-event-id="'+esc(e.id)+'">位置変更</button>':'';
  return '<div class="logrow"><span class="history-inline-content"><span class="history-entry-text">【'+esc(periodName(Number(e.period)))+'　'+esc(teamLabel(e.team))+' '+esc(name)+'：'+esc(e.label)+' '+location+' '+esc(e.time||'')+'】</span><span class="history-actions"><button type="button" class="edit-event-btn" data-event-id="'+esc(e.id)+'">訂正</button>'+positionButton+'<button type="button" class="undo-event-btn" data-event-id="'+esc(e.id)+'">取消</button></span></span></div>';
 }
@@ -1868,7 +1868,7 @@ function saveEditedEvent(){
  e.team=team;e.playerIndex=playerIndex;e.player=playerLabel(state[team][playerIndex]);e.period=period;e.code=code;e.label=label;e.points=points;
  if(!isShotCode(code)){delete e.shotX;delete e.shotY}
  historyPeriod=period;saveAll();closeModal();refresh();
- if(isShotCode(code)&&(!Number.isFinite(Number(e.shotX))||!Number.isFinite(Number(e.shotY))))openShotLocationForEvent(e.id);
+ if(isShotCode(code)&&!hasShotLocation(e))openShotLocationForEvent(e.id);
  if($('report')?.classList.contains('active'))renderReport();
 }
 function undo(id){
