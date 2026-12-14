@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.96</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.97</title>
 <style>
 :root{--navy:#183153;--blue:#245ca6;--bg:#edf1f6;--line:#c8d1dc;--green:#e7f5eb;--red:#fff0ef}
 /* Ver.81: stale title and duplicate record instructions cleaned; scoring controls preserved. */
@@ -1560,7 +1560,10 @@ function nextQuarterLineup(){
  selectedPlayer=null;pendingCode=null;swapTeam=null;swapOut=null;lineupWizard=null;saveAll();renderRosters();closeModal();refresh();
 }
 function participationSlash(t,i,q){return state.participationMarks?.[t]?.[q]?.includes(i)?'/':''}
+function canSubstituteNow(){return Number(currentPeriod)>=4}
+function blockEarlyQuarterSubstitution(){if(canSubstituteNow())return false;alert('U12ルール：1〜3Qは試合中の選手交代はできません。4Q以降に操作してください。');return true}
 function openSub(t){
+ if(blockEarlyQuarterSubstitution())return;
  ensureLineups();
  const active=state.lineups[t]||[];
  if(active.length!==5){
@@ -1604,6 +1607,7 @@ function updateSubSelection(t){
  if(confirm){confirm.disabled=false;confirm.textContent=valid?`${outs.length}人の選手変更を確定`:'選手変更を確定';}
 }
 function applySub(t){
+ if(blockEarlyQuarterSubstitution())return;
  if(!['home','away'].includes(t))return alert('チームを確認してください');
  const {outs,ins}=subSelections(t);
  if(!outs.length||outs.length>5||outs.length!==ins.length)return alert(`変更する人数が一致していません。\nOUT：${outs.length}人　IN：${ins.length}人\n両方を1〜5人で同じ人数にしてください。`);
@@ -1620,9 +1624,9 @@ function applySub(t){
  selectedPlayer=null;swapTeam=null;swapOut=null;
  markParticipation(t);saveAll();closeModal();refresh();
 }
-function startSwap(t){if(swapTeam===t){cancelSwap();return}ensureLineups();if(state.lineups[t].length!==5){alert('先に「選手変更」から出場中の5人を設定してください');return}swapTeam=t;swapOut=null;pendingCode=null;refresh()}
+function startSwap(t){if(blockEarlyQuarterSubstitution())return;if(swapTeam===t){cancelSwap();return}ensureLineups();if(state.lineups[t].length!==5){alert('先に「選手変更」から出場中の5人を設定してください');return}swapTeam=t;swapOut=null;pendingCode=null;refresh()}
 function cancelSwap(){swapTeam=null;swapOut=null;refresh()}
-function swapBench(t,i){if(swapTeam!==t||swapOut===null)return;let lineup=state.lineups[t];if(lineup.includes(i))return;let pos=lineup.indexOf(swapOut);if(pos<0){cancelSwap();return}let outgoing=state[t][swapOut],incoming=state[t][i];lineup[pos]=i;state.substitutions=state.substitutions||[];state.substitutions.push({team:t,period:currentPeriod,from:[outgoing.no],to:[incoming.no],time:new Date().toLocaleTimeString('ja-JP')});selectedTeam=t;selectedPlayer=null;swapTeam=null;swapOut=null;markParticipation(t);saveAll();refresh()}
+function swapBench(t,i){if(blockEarlyQuarterSubstitution())return;if(swapTeam!==t||swapOut===null)return;let lineup=state.lineups[t];if(lineup.includes(i))return;let pos=lineup.indexOf(swapOut);if(pos<0){cancelSwap();return}let outgoing=state[t][swapOut],incoming=state[t][i];lineup[pos]=i;state.substitutions=state.substitutions||[];state.substitutions.push({team:t,period:currentPeriod,from:[outgoing.no],to:[incoming.no],time:new Date().toLocaleTimeString('ja-JP')});selectedTeam=t;selectedPlayer=null;swapTeam=null;swapOut=null;markParticipation(t);saveAll();refresh()}
 function pickCourt(t,i){if(swapTeam){if(t!==swapTeam)return;swapOut=i;refresh();return}if(!pendingCode){$('selectedBanner').textContent='先に中央の記録コマンドをタップしてください';return}selectedTeam=t;selectedPlayer=i;const code=pendingCode;if(record(code,t,i)){pendingCode=null;selectedPlayer=null}refresh()}
 function chooseCommand(code){if(swapTeam)return alert('交代を完了または中止してください');pendingCode=pendingCode===code?null:code;selectedPlayer=null;refresh()}
 function regulationPeriods(){return 4}
