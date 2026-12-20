@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.103</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.104</title>
 <style>
 :root{--navy:#183153;--blue:#245ca6;--bg:#edf1f6;--line:#c8d1dc;--green:#e7f5eb;--red:#fff0ef}
 /* Ver.81: stale title and duplicate record instructions cleaned; scoring controls preserved. */
@@ -1321,6 +1321,15 @@ button:active,.player:active,.statbtn:active,.quarter-player-choice:active{
 
 /* Ver.102: lineup setup guidance, portrait date/time fit */
 /* Ver.103: optional shot location, undo-last button, live roster names, double-tap guard (aligned with U18) */
+/* Ver.104: report period/player filters and CSV export (aligned with U18) */
+.report-filter-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.report-filter-row label{min-width:0}
+.report-filter-row select{width:100%;min-width:0}
+.report-player-detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-top:10px}
+.report-player-detail-item{border:1px solid var(--theme-line,#c8d1dc);border-radius:9px;padding:9px;text-align:center}
+.report-player-detail-item span{display:block;font-size:12px;color:var(--theme-muted,#64748b)}
+.report-player-detail-item strong{display:block;font-size:19px;margin-top:3px}
+@media(max-width:520px){.report-filter-row{grid-template-columns:1fr}}
 #record .player.unset-slot{width:100%;border-style:dashed;text-align:center;color:#aeb9c8;background:transparent;cursor:pointer}
 @media (max-width:480px) and (orientation:portrait){
  #setup .date-time-pair{grid-template-columns:minmax(0,1fr)}
@@ -1353,9 +1362,11 @@ button:active,.player:active,.statbtn:active,.quarter-player-choice:active{
 <section id="report" class="page">
 <div class="card"><h2>試合結果</h2><div class="scorebar"><div><b id="rHomeName">自チーム</b><div class="score" id="rHomeScore">0</div></div><div>—</div><div><b id="rAwayName">相手チーム</b><div class="score" id="rAwayScore">0</div></div></div></div>
 <div class="card"><h2>Q別 得点</h2><div class="quarter-live-scores" id="reportQuarterScores"></div></div>
+<div class="card no-print"><h2>集計フィルター</h2><div class="report-filter-row"><label>集計期間<select id="reportPeriodFilter" onchange="setReportPeriodFilter(this.value)"><option value="ALL">試合全体</option><option value="H1">前半（1Q・2Q）</option><option value="H2">後半（3Q・4Q）</option><option value="1Q">1Q</option><option value="2Q">2Q</option><option value="3Q">3Q</option><option value="4Q">4Q</option><option value="OT">延長合計</option><option value="OT1">OT1</option><option value="OT2">OT2</option><option value="OT3">OT3</option></select></label><label>背番号で個別表示<select id="reportPlayerFilter" onchange="setReportPlayerFilter(this.value)"><option value="ALL">全員一覧</option></select></label></div><p class="muted">期間と選手の選択は、下の選手別・チーム集計とCSV出力に反映されます。出場Qのスラッシュは試合全体の出場記録です。</p></div>
+<div class="card" id="reportPlayerDetailCard" hidden><h2 id="reportPlayerDetailTitle">選手個別スタッツ</h2><div id="reportPlayerDetailBody"></div></div>
 <div class="card"><h2>選手別スタッツ</h2><div class="tablewrap" id="statsTables"></div></div>
 <div class="card" id="teamShootingSummary"></div><div class="card" id="shotAnalysisCard"></div><div class="card"><h2>クォーター別得点</h2><div class="tablewrap" id="periodTable"></div></div>
-<div class="card no-print"><h2>データ出力</h2><div class="toolbar"><button class="primary" onclick="generatePNG()">スコアシート形式PNGを作成</button><button onclick="downloadBackup()">記録データを保存</button><label style="display:flex;align-items:center;gap:6px">バックアップ読込<input type="file" accept="application/json" onchange="loadBackup(event)" style="width:auto"></label></div><p class="muted">「スコアシート形式PNGを作成」→「画像を保存（PNG）」を押してください。保存できない場合は画像を長押しするか、画像を新しいタブで開いて保存してください。</p><div id="pngOutput" style="margin-top:12px"></div></div>
+<div class="card no-print"><h2>データ出力</h2><div class="toolbar"><button class="primary" onclick="generatePNG()">スコアシート形式PNGを作成</button><button onclick="exportCSV()">CSV保存</button><button onclick="downloadBackup()">記録データを保存</button><label style="display:flex;align-items:center;gap:6px">バックアップ読込<input type="file" accept="application/json" onchange="loadBackup(event)" style="width:auto"></label></div><p class="muted">CSVは現在の集計期間・選手フィルターで出力します。「スコアシート形式PNGを作成」→「画像を保存（PNG）」を押してください。保存できない場合は画像を長押しするか、画像を新しいタブで開いて保存してください。</p><div id="pngOutput" style="margin-top:12px"></div></div>
 </section></main><div id="modalRoot"></div>
 <div id="setupWizardRoot"></div>
 <script>
@@ -1432,6 +1443,7 @@ function normalizeStateData(raw){
 let lineupWizard=null;
 let shotDraft=null;
 let shotAnalysisTeam='all',shotAnalysisPlayer='all',shotAnalysisType='all';
+let reportPeriodFilter='ALL',reportPlayerFilter='ALL';
 let historyPeriod=1;let historyTeam='all';
 let currentPeriod=1,selectedTeam='home',selectedPlayer=null,entryMode='event',pendingCode=null,swapTeam=null,swapOut=null;
 const statDefs=[['2PM','2点IN ②',2],['2PA','2点OUT 2',0],['FT','FT（本数指定）',0],['3PM','3点IN ③',3],['3PA','3点OUT 3',0],['OREB','OR',0],['DREB','DR',0],['PF','F ファール',0],['BLK','ブロック',0],['AST','Assist A',0],['STL','Steal S',0],['TO_DRIBBLE','TO ドリブルミス D',0],['TO_PASS','TO パスミス P',0],['TO_TRAVEL','TO トラベリング T',0]];
@@ -2037,14 +2049,19 @@ document.getElementById('eventLog').addEventListener('click',function(e){
  e.preventDefault();e.stopPropagation();
  undo(button.getAttribute('data-event-id'));
 });
-function totals(team){let arr=state[team].map((p,i)=>{let es=state.events.filter(e=>e.team===team&&e.playerIndex===i);let o={no:p.no,name:p.name,PTS:0,FGM:0,FGA:0,TWO_M:0,TWO_A:0,THREE_M:0,THREE_A:0,FTM:0,FTA:0,AST:0,OREB:0,DREB:0,REB:0,TO:0,TO_DRIBBLE:0,TO_PASS:0,TO_TRAVEL:0,STL:0,BLK:0,PF:0};es.forEach(e=>{if(e.code==='2PM')o.TWO_M++;if(e.code==='2PM'||e.code==='2PA')o.TWO_A++;if(e.code==='3PM')o.THREE_M++;if(e.code==='3PM'||e.code==='3PA')o.THREE_A++;if(e.code==='2PM'||e.code==='3PM'){o.PTS+=e.points;o.FGM++;o.FGA++}if(e.code==='2PA'||e.code==='3PA')o.FGA++;if(e.code==='FTM'){o.PTS++;o.FTM++;o.FTA++}if(e.code==='FTA')o.FTA++;if(['TO_DRIBBLE','TO_PASS','TO_TRAVEL'].includes(e.code)){o.TO++;o[e.code]++}if(e.code in o&&['AST','OREB','DREB','STL','BLK','PF'].includes(e.code))o[e.code]++});o.REB=o.OREB+o.DREB;return o});return arr}
+function reportPeriodMatch(period,filter=reportPeriodFilter){const p=Number(period);return filter==='ALL'||(filter==='H1'&&(p===1||p===2))||(filter==='H2'&&(p===3||p===4))||(filter==='OT'&&p>regulationPeriods())||filter===periodName(p)}
+function reportPeriodLabel(filter=reportPeriodFilter){return {ALL:'試合全体',H1:'前半',H2:'後半',OT:'延長合計'}[filter]||filter}
+function setReportPeriodFilter(value){reportPeriodFilter=value;renderReport()}
+function setReportPlayerFilter(value){reportPlayerFilter=value;renderReport()}
+function totals(team,filter='ALL'){let arr=state[team].map((p,i)=>{let es=state.events.filter(e=>e.team===team&&e.playerIndex===i&&reportPeriodMatch(e.period,filter));let o={no:p.no,name:p.name,PTS:0,FGM:0,FGA:0,TWO_M:0,TWO_A:0,THREE_M:0,THREE_A:0,FTM:0,FTA:0,AST:0,OREB:0,DREB:0,REB:0,TO:0,TO_DRIBBLE:0,TO_PASS:0,TO_TRAVEL:0,STL:0,BLK:0,PF:0};es.forEach(e=>{if(e.code==='2PM')o.TWO_M++;if(e.code==='2PM'||e.code==='2PA')o.TWO_A++;if(e.code==='3PM')o.THREE_M++;if(e.code==='3PM'||e.code==='3PA')o.THREE_A++;if(e.code==='2PM'||e.code==='3PM'){o.PTS+=periodEventPoints(e);o.FGM++;o.FGA++}if(e.code==='2PA'||e.code==='3PA')o.FGA++;if(e.code==='FTM'){o.PTS++;o.FTM++;o.FTA++}if(e.code==='FTA')o.FTA++;if(['TO_DRIBBLE','TO_PASS','TO_TRAVEL'].includes(e.code)){o.TO++;o[e.code]++}if(e.code in o&&['AST','OREB','DREB','STL','BLK','PF'].includes(e.code))o[e.code]++});o.REB=o.OREB+o.DREB;return o});return arr}
 // 名前が未入力でも、出場記録または個人イベントがあれば集計・PNGに表示する。
 // 背番号をキーに再検索せず、選手インデックスで紐づける（同番号や名前空欄にも対応）。
-function hasPlayedForReport(t,index){
+function hasPlayedForReport(t,index,filter='ALL'){
  const marks=state.participationMarks?.[t]||{};
- return Object.values(marks).some(indices=>Array.isArray(indices)&&indices.includes(index)) ||
-  state.events.some(e=>e.team===t&&e.playerIndex===index);
+ return Object.entries(marks).some(([q,indices])=>reportPeriodMatch(q,filter)&&Array.isArray(indices)&&indices.includes(index)) ||
+  state.events.some(e=>e.team===t&&e.playerIndex===index&&reportPeriodMatch(e.period,filter));
 }
+function reportPlayerMatches(t,index){return reportPlayerFilter==='ALL'||reportPlayerFilter===t+':'+index}
 function visibleReportPlayers(t){
  return state[t].map((p,i)=>({player:p,index:i})).filter(({index})=>hasPlayedForReport(t,index));
 }
@@ -2059,10 +2076,32 @@ function renderReport(){let hs=state.events.filter(e=>e.team==='home').reduce((s
    return '<div class="quarter-live-row"><strong>'+esc(periodName(p))+'</strong><span>'+points('home')+'</span><b>－</b><span>'+points('away')+'</span></div>';
   }).join('');
  }
+ const periodSelect=$('reportPeriodFilter');if(periodSelect)periodSelect.value=reportPeriodFilter;
+ const playerSelect=$('reportPlayerFilter');
+ if(playerSelect){
+  const options=['<option value="ALL">全員一覧</option>'];
+  for(const t of ['home','away'])for(const {player,index} of visibleReportPlayers(t))options.push('<option value="'+t+':'+index+'">'+esc(teamLabel(t))+' #'+esc(player.no||'?')+' '+esc(player.name||'名前未入力')+'</option>');
+  playerSelect.innerHTML=options.join('');
+  playerSelect.value=reportPlayerFilter;
+  if(playerSelect.selectedIndex<0){reportPlayerFilter='ALL';playerSelect.value='ALL'}
+ }
+ const detailCard=$('reportPlayerDetailCard');
+ if(detailCard){
+  if(reportPlayerFilter==='ALL'){detailCard.hidden=true;$('reportPlayerDetailBody').innerHTML=''}
+  else{
+   const [t,indexText]=reportPlayerFilter.split(':');const index=Number(indexText);const player=state[t]?.[index];const x=totals(t,reportPeriodFilter)[index];
+   if(player&&x){
+    detailCard.hidden=false;
+    $('reportPlayerDetailTitle').textContent=teamLabel(t)+' #'+(player.no||'?')+' '+(player.name||'名前未入力')+'（'+reportPeriodLabel()+'）';
+    const items=[['PTS',x.PTS],['2P',x.TWO_M+'/'+x.TWO_A+' ('+pct(x.TWO_M,x.TWO_A)+')'],['3P',x.THREE_M+'/'+x.THREE_A+' ('+pct(x.THREE_M,x.THREE_A)+')'],['FG',x.FGM+'/'+x.FGA+' ('+pct(x.FGM,x.FGA)+')'],['FT',x.FTM+'/'+x.FTA+' ('+pct(x.FTM,x.FTA)+')'],['AST',x.AST],['REB',x.REB],['STL',x.STL],['BLK',x.BLK],['TO',x.TO],['PF',x.PF]];
+    $('reportPlayerDetailBody').innerHTML='<div class="report-player-detail-grid">'+items.map(([label,value])=>'<div class="report-player-detail-item"><span>'+label+'</span><strong>'+esc(value)+'</strong></div>').join('')+'</div>'+(hasPlayedForReport(t,index,reportPeriodFilter)?'':'<p class="muted">この期間の出場・記録はありません。</p>');
+   }else{detailCard.hidden=true;reportPlayerFilter='ALL';if(playerSelect)playerSelect.value='ALL'}
+  }
+ }
  const reportPeriods=displayPeriods();let cols=['背番号','選手名',...reportPeriods.map(periodName),'PTS','2P 成功/試投','2P%','3P 成功/試投','3P%','FG 成功/試投','FG%','FT 成功/試投','FT%','AST','OREB','DREB','REB','TO','TO ドリブルミス','TO パスミス','TO トラベリング','STL','BLK','PF'];const ratio=(m,a)=>a?(100*m/a).toFixed(1)+'%':'—';const rateCell=(m,a)=>`<td class="${a>0&&m/a>=.8?'high-stat':''}">${ratio(m,a)}</td>`;const rebCell=n=>`<td class="${n>=10?'high-stat':''}">${n}</td>`;
- $('statsTables').innerHTML=['home','away'].map(t=>`<h3>${esc(teamLabel(t))}</h3><table class="stats-report-table"><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${totals(t).map((x,i)=>({...x,_index:i})).filter(x=>hasPlayedForReport(t,x._index)).sort((a,b)=>Number(a.no)-Number(b.no)).map(x=>`<tr><td>${esc(x.no)}</td><td>${esc(x.name)}</td>${reportPeriods.map(q=>`<td>${participationSlash(t,x._index,q)}</td>`).join('')}<td>${x.PTS}</td><td>${x.TWO_M}/${x.TWO_A} (${ratio(x.TWO_M,x.TWO_A)})</td>${rateCell(x.TWO_M,x.TWO_A)}<td>${x.THREE_M}/${x.THREE_A} (${ratio(x.THREE_M,x.THREE_A)})</td>${rateCell(x.THREE_M,x.THREE_A)}<td>${x.FGM}/${x.FGA} (${ratio(x.FGM,x.FGA)})</td>${rateCell(x.FGM,x.FGA)}<td>${x.FTM}/${x.FTA} (${ratio(x.FTM,x.FTA)})</td>${rateCell(x.FTM,x.FTA)}<td>${x.AST}</td>${rebCell(x.OREB)}${rebCell(x.DREB)}${rebCell(x.REB)}<td>${x.TO}</td><td>${x.TO_DRIBBLE}</td><td>${x.TO_PASS}</td><td>${x.TO_TRAVEL}</td><td>${x.STL}</td><td>${x.BLK}</td><td>${x.PF}</td></tr>`).join('')}</tbody></table>`).join('');
- const teamTotals=['home','away'].map(t=>{const all=totals(t);const sum=k=>all.reduce((v,p)=>v+p[k],0);return {name:teamLabel(t),pts:sum('PTS'),twoM:sum('TWO_M'),twoA:sum('TWO_A'),threeM:sum('THREE_M'),threeA:sum('THREE_A'),fgM:sum('FGM'),fgA:sum('FGA'),ftM:sum('FTM'),ftA:sum('FTA'),pf:sum('PF'),reb:sum('REB'),ast:sum('AST'),to:sum('TO'),toDribble:sum('TO_DRIBBLE'),toPass:sum('TO_PASS'),toTravel:sum('TO_TRAVEL')}});
- $('teamShootingSummary').innerHTML='<h2>チーム全体のシュート集計</h2><div class="tablewrap"><table><thead><tr><th>チーム</th><th>得点</th><th>2P 成功/試投</th><th>2P成功率</th><th>3P 成功/試投</th><th>3P成功率</th><th>FG 成功/試投</th><th>FG成功率</th><th>FT 成功/試投</th><th>FT成功率</th><th>ファウル</th><th>リバウンド</th><th>アシスト</th><th>TO合計</th><th>ドリブルミス</th><th>パスミス</th><th>トラベリング</th></tr></thead><tbody>'+teamTotals.map(x=>`<tr><th>${esc(x.name)}</th><td>${x.pts}</td><td>${x.twoM}/${x.twoA} (${ratio(x.twoM,x.twoA)})</td>${rateCell(x.twoM,x.twoA)}<td>${x.threeM}/${x.threeA} (${ratio(x.threeM,x.threeA)})</td>${rateCell(x.threeM,x.threeA)}<td>${x.fgM}/${x.fgA} (${ratio(x.fgM,x.fgA)})</td>${rateCell(x.fgM,x.fgA)}<td>${x.ftM}/${x.ftA} (${ratio(x.ftM,x.ftA)})</td>${rateCell(x.ftM,x.ftA)}<td>${x.pf}</td>${rebCell(x.reb)}<td>${x.ast}</td><td>${x.to}</td><td>${x.toDribble}</td><td>${x.toPass}</td><td>${x.toTravel}</td></tr>`).join('')+'</tbody></table></div>';
+ $('statsTables').innerHTML=['home','away'].map(t=>`<h3>${esc(teamLabel(t))}</h3><table class="stats-report-table"><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${totals(t,reportPeriodFilter).map((x,i)=>({...x,_index:i})).filter(x=>reportPlayerMatches(t,x._index)&&(hasPlayedForReport(t,x._index,reportPeriodFilter)||reportPlayerFilter===t+':'+x._index)).sort((a,b)=>Number(a.no)-Number(b.no)).map(x=>`<tr><td>${esc(x.no)}</td><td>${esc(x.name)}</td>${reportPeriods.map(q=>`<td>${participationSlash(t,x._index,q)}</td>`).join('')}<td>${x.PTS}</td><td>${x.TWO_M}/${x.TWO_A} (${ratio(x.TWO_M,x.TWO_A)})</td>${rateCell(x.TWO_M,x.TWO_A)}<td>${x.THREE_M}/${x.THREE_A} (${ratio(x.THREE_M,x.THREE_A)})</td>${rateCell(x.THREE_M,x.THREE_A)}<td>${x.FGM}/${x.FGA} (${ratio(x.FGM,x.FGA)})</td>${rateCell(x.FGM,x.FGA)}<td>${x.FTM}/${x.FTA} (${ratio(x.FTM,x.FTA)})</td>${rateCell(x.FTM,x.FTA)}<td>${x.AST}</td>${rebCell(x.OREB)}${rebCell(x.DREB)}${rebCell(x.REB)}<td>${x.TO}</td><td>${x.TO_DRIBBLE}</td><td>${x.TO_PASS}</td><td>${x.TO_TRAVEL}</td><td>${x.STL}</td><td>${x.BLK}</td><td>${x.PF}</td></tr>`).join('')}</tbody></table>`).join('');
+ const teamTotals=['home','away'].map(t=>{const all=totals(t,reportPeriodFilter);const sum=k=>all.reduce((v,p)=>v+p[k],0);return {name:teamLabel(t),pts:sum('PTS'),twoM:sum('TWO_M'),twoA:sum('TWO_A'),threeM:sum('THREE_M'),threeA:sum('THREE_A'),fgM:sum('FGM'),fgA:sum('FGA'),ftM:sum('FTM'),ftA:sum('FTA'),pf:sum('PF'),reb:sum('REB'),ast:sum('AST'),to:sum('TO'),toDribble:sum('TO_DRIBBLE'),toPass:sum('TO_PASS'),toTravel:sum('TO_TRAVEL')}});
+ $('teamShootingSummary').innerHTML='<h2>チーム全体のシュート集計（'+esc(reportPeriodLabel())+'）</h2><div class="tablewrap"><table><thead><tr><th>チーム</th><th>得点</th><th>2P 成功/試投</th><th>2P成功率</th><th>3P 成功/試投</th><th>3P成功率</th><th>FG 成功/試投</th><th>FG成功率</th><th>FT 成功/試投</th><th>FT成功率</th><th>ファウル</th><th>リバウンド</th><th>アシスト</th><th>TO合計</th><th>ドリブルミス</th><th>パスミス</th><th>トラベリング</th></tr></thead><tbody>'+teamTotals.map(x=>`<tr><th>${esc(x.name)}</th><td>${x.pts}</td><td>${x.twoM}/${x.twoA} (${ratio(x.twoM,x.twoA)})</td>${rateCell(x.twoM,x.twoA)}<td>${x.threeM}/${x.threeA} (${ratio(x.threeM,x.threeA)})</td>${rateCell(x.threeM,x.threeA)}<td>${x.fgM}/${x.fgA} (${ratio(x.fgM,x.fgA)})</td>${rateCell(x.fgM,x.fgA)}<td>${x.ftM}/${x.ftA} (${ratio(x.ftM,x.ftA)})</td>${rateCell(x.ftM,x.ftA)}<td>${x.pf}</td>${rebCell(x.reb)}<td>${x.ast}</td><td>${x.to}</td><td>${x.toDribble}</td><td>${x.toPass}</td><td>${x.toTravel}</td></tr>`).join('')+'</tbody></table></div>';
  const visiblePeriods=displayPeriods();$('periodTable').innerHTML='<table><tr><th>チーム</th>'+visiblePeriods.map(p=>`<th>${periodName(p)}</th>`).join('')+'<th>合計</th></tr>'+['home','away'].map(t=>{let a=visiblePeriods.map(p=>pointsInPeriod(t,p));return `<tr><th>${esc(teamLabel(t))}</th>${a.map(v=>`<td>${v}</td>`).join('')}<td>${a.reduce((s,v)=>s+v,0)}</td></tr>`}).join('')+'</table>'
  renderShotAnalysis();
 }
@@ -2188,6 +2227,22 @@ function generatePNG(){
 function sumPoints(team){return state.events.filter(e=>e.team===team).reduce((s,e)=>s+(e.points||0),0)}
 function csv(v){return '"'+String(v??'').replace(/"/g,'""')+'"'}
 function download(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function exportCSV(){
+ const ratio=(m,a)=>a?(100*m/a).toFixed(1)+'%':'';
+ const periods=displayPeriods();
+ const header=['期間','チーム','背番号','選手名',...periods.map(p=>periodName(p)+'出場'),'PTS','2P成功','2P試投','2P%','3P成功','3P試投','3P%','FG成功','FG試投','FG%','FT成功','FT試投','FT%','AST','OREB','DREB','REB','TO','TOドリブルミス','TOパスミス','TOトラベリング','STL','BLK','PF'];
+ const lines=[header];
+ for(const t of ['home','away']){
+  const rows=totals(t,reportPeriodFilter).map((x,index)=>({...x,_index:index}))
+   .filter(x=>reportPlayerMatches(t,x._index)&&(hasPlayedForReport(t,x._index,reportPeriodFilter)||reportPlayerFilter===t+':'+x._index))
+   .sort((a,b)=>Number(a.no)-Number(b.no));
+  for(const x of rows)lines.push([reportPeriodLabel(),teamLabel(t),x.no,x.name,...periods.map(q=>participationSlash(t,x._index,q)),x.PTS,x.TWO_M,x.TWO_A,ratio(x.TWO_M,x.TWO_A),x.THREE_M,x.THREE_A,ratio(x.THREE_M,x.THREE_A),x.FGM,x.FGA,ratio(x.FGM,x.FGA),x.FTM,x.FTA,ratio(x.FTM,x.FTA),x.AST,x.OREB,x.DREB,x.REB,x.TO,x.TO_DRIBBLE,x.TO_PASS,x.TO_TRAVEL,x.STL,x.BLK,x.PF]);
+ }
+ const csv='\ufeff'+lines.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const clean=v=>String(v||'').replace(/[\\/:*?"<>|\s]+/g,'_').replace(/^_+|_+$/g,'');
+ const base=['U12',clean(state.gameDate),clean(state.homeName),clean(state.awayName)].filter(Boolean).join('_');
+ download(new Blob([csv],{type:'text/csv;charset=utf-8'}),base+'_スタッツ_'+reportPeriodFilter+'.csv');
+}
 function downloadBackup(){download(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),'u12_stats_backup.json')}
 function loadBackup(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{const restored=JSON.parse(r.result);if(!restored||!Array.isArray(restored.home)||!Array.isArray(restored.away)||!Array.isArray(restored.events))throw new Error('invalid backup');state=normalizeStateData(restored);seedRoster();ensureLineups();['eventName','matchType','gameDate','gameTime','homeName','awayName'].forEach(k=>{if($(k))$(k).value=state[k]??''});renderRosters();saveAll();refresh();alert('バックアップを読み込みました')}catch(err){alert('ファイルを読み込めませんでした')}};r.readAsText(f)}
 // 「新しい試合」は1回のタップで実行。自チームだけを保持する。
