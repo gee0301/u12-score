@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.102</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.103</title>
 <style>
 :root{--navy:#183153;--blue:#245ca6;--bg:#edf1f6;--line:#c8d1dc;--green:#e7f5eb;--red:#fff0ef}
 /* Ver.81: stale title and duplicate record instructions cleaned; scoring controls preserved. */
@@ -1320,6 +1320,7 @@ button:active,.player:active,.statbtn:active,.quarter-player-choice:active{
 #periodTable table td{font-size:15px;font-weight:700}
 
 /* Ver.102: lineup setup guidance, portrait date/time fit */
+/* Ver.103: optional shot location, undo-last button, live roster names, double-tap guard (aligned with U18) */
 #record .player.unset-slot{width:100%;border-style:dashed;text-align:center;color:#aeb9c8;background:transparent;cursor:pointer}
 @media (max-width:480px) and (orientation:portrait){
  #setup .date-time-pair{grid-template-columns:minmax(0,1fr)}
@@ -1343,7 +1344,7 @@ button:active,.player:active,.statbtn:active,.quarter-player-choice:active{
 <div class="card quarter-live-card"><h2>Q別 得点</h2><div id="quarterLiveScores" class="quarter-live-scores" aria-live="polite"></div></div>
 <div class="record-layout">
 <div class="card team-panel"><h2 id="homeCourtTitle">自チーム</h2><div id="homePeriodFouls" class="period-team-fouls" aria-live="polite">1Q チームF：0</div><h3>出場中の5人</h3><div class="court-five" id="homeFive"></div><div class="toolbar" style="margin:9px 0"><button id="homeSwapButton" class="primary" onclick="openSub('home')">選手変更</button><button onclick="openAdd('home')">＋選手</button></div><h3>控え選手</h3><div class="bench" id="homeBench"></div></div>
-<div class="card center-commands" aria-label="記録項目"><div class="selected-banner" id="selectedBanner">中央のコマンドを選び、左右の選手をタップ</div><div class="statgrid" id="commandStats"></div><p class="muted" id="commandHint">出場中の選手を選び、中央のコマンドを押してください。</p></div>
+<div class="card center-commands" aria-label="記録項目"><div class="selected-banner" id="selectedBanner">中央のコマンドを選び、左右の選手をタップ</div><div class="statgrid" id="commandStats"></div><div class="toolbar" style="margin-top:9px"><button type="button" id="undoLastButton" onclick="undoLastRecord()">↶ 直前の記録を取り消す</button></div><p class="muted" id="commandHint">出場中の選手を選び、中央のコマンドを押してください。</p></div>
 <div class="card team-panel"><h2 id="awayCourtTitle">相手チーム</h2><div id="awayPeriodFouls" class="period-team-fouls" aria-live="polite">1Q チームF：0</div><h3>出場中の5人</h3><div class="court-five" id="awayFive"></div><div class="toolbar" style="margin:9px 0"><button id="awaySwapButton" class="primary" onclick="openSub('away')">選手変更</button><button onclick="openAdd('away')">＋選手</button></div><h3>控え選手</h3><div class="bench" id="awayBench"></div></div>
 </div>
 <div class="card recent-card"><div class="recent-heading"><h2>Q別 記録履歴</h2><div class="history-controls"><label class="history-mode-picker">履歴表示<select id="historyDisplayMode" onchange="setHistoryDisplayMode(this.value)"><option value="all">全件表示</option><option value="always">常時表示</option><option value="two">最新2行</option></select></label><label class="history-team-picker">表示するチーム<select id="historyTeamSelect" onchange="setHistoryTeam(this.value)"><option value="all">両チーム</option><option value="home">自チーム</option><option value="away">相手チーム</option></select></label><label class="history-period-picker">表示するQ<select id="historyPeriodSelect" onchange="setHistoryPeriod(this.value)"></select></label></div></div><p class="muted">選択したQの全記録を新しい順に表示します。「訂正」で選手・項目・Qを修正できます。</p><div class="log" id="eventLog"></div></div>
@@ -1438,7 +1439,7 @@ function $(id){return document.getElementById(id)}
 function show(id){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));$(id).classList.add('active');document.body.classList.toggle('record-active',id==='record');refresh();if(id==='report')renderReport()}
 function addPlayer(team){state[team].push({no:'',name:'',events:[]});renderRosters();saveAll();refresh()}
 function orderedIndices(t){return state[t].map((p,i)=>i).sort((a,b)=>Number(state[t][a].no)-Number(state[t][b].no))}
-function renderRosters(){['home','away'].forEach(t=>{let box=$(t+'Roster');box.innerHTML='';orderedIndices(t).forEach(i=>{let p=state[t][i];let d=document.createElement('div');d.className='grid';d.style.margin='5px 0';d.innerHTML=`<input placeholder="背番号" value="${esc(p.no)}" onchange="state.${t}[${i}].no=this.value;saveAll()"><input placeholder="選手名" value="${esc(p.name)}" onchange="state.${t}[${i}].name=this.value;saveAll()">`;box.appendChild(d)})})}
+function renderRosters(){['home','away'].forEach(t=>{let box=$(t+'Roster');box.innerHTML='';orderedIndices(t).forEach(i=>{let p=state[t][i];let d=document.createElement('div');d.className='grid';d.style.margin='5px 0';d.innerHTML=`<input placeholder="背番号" value="${esc(p.no)}" oninput="state.${t}[${i}].no=this.value;saveAll();refresh()"><input placeholder="選手名" value="${esc(p.name)}" oninput="state.${t}[${i}].name=this.value;saveAll();refresh()">`;box.appendChild(d)})})}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function syncSettings(){['eventName','matchType','gameDate','gameTime','homeName','awayName'].forEach(k=>{let el=$(k);if(el)state[k]=el.value});saveAll()}
 function saveAll(){syncNoSave();state.currentPeriod=currentPeriod;if(typeof rosterMethods!=='undefined')state.rosterMethods={...rosterMethods};try{localStorage.setItem('u12stats_v1',JSON.stringify(state));localStorage.setItem('u12_home_profile_v22',JSON.stringify({name:state.homeName,players:state.home.map(p=>({no:p.no,name:p.name}))}))}catch(e){}}
@@ -1504,7 +1505,7 @@ function confirmStartup(){
 }
 function ensureLineups(){if(!state.lineups)state.lineups={home:[],away:[]};for(const t of ['home','away']){let old=state.lineups[t]||[];state.lineups[t]=[...new Set(old.filter(i=>Number.isInteger(i)&&i>=0&&i<state[t].length))].slice(0,5)}}
 function openModal(html){$('modalRoot').innerHTML='<div class="modal-shade" onclick="if(event.target===this&&!lineupWizard)closeModal()"><div class="modal-content">'+html+'</div></div>'}
-function closeModal(){$('modalRoot').innerHTML=''}
+function closeModal(){shotDraft=null;$('modalRoot').innerHTML=''}
 function openBulk(t){openModal(`<h2>${esc(teamLabel(t))} 一括登録</h2><p class="muted">チーム名は省略可。数字で始まる行は必ず選手として認識し、先頭の数字以降を名前として登録します（例：4あき、４　あき）。既存の選手と記録は残し、重複背番号は追加しません。</p><textarea id="bulkText" placeholder="SUNRISE\n4 山田\n5 田中\n6 佐藤"></textarea><div class="toolbar" style="margin-top:10px"><button class="primary" onclick="importBulk('${t}')">取り込む</button><button onclick="closeModal()">閉じる</button></div>`)}
 function importBulk(t){let lines=normalizeRosterText($('bulkText').value).split('\n').map(x=>x.trim()).filter(Boolean);if(!lines.length)return alert('貼り付けてください');let first=lines[0];if(!/^\d/.test(first)){state[t+'Name']=first;$(t+'Name').value=first;lines.shift()}let count=0,updated=0;for(const line of lines){let m=line.match(/^(\d+)(.*)$/);if(!m)continue;let no=String(Number(m[1])),name=m[2].replace(/^[\s,，、]+/,'').trim();let existing=state[t].find(p=>/^\d+$/.test(String(p.no??'').trim())&&String(Number(p.no))===no);if(existing){if(name){existing.name=name;updated++}continue}state[t].push({no,name,events:[]});count++}ensureLineups();renderRosters();saveAll();closeModal();refresh();alert('新規登録：'+count+'件\n既存選手の名前更新：'+updated+'件\n合計反映：'+(count+updated)+'件');if(t==='home'&&rosterMethods.away==='bulk')openBulk('away')}
 function openAdd(t){openSmallKeypadAdd(t)}
@@ -1793,6 +1794,7 @@ function refresh(){
  const defs=statDefs; // 3Pは常時有効（試合設定で切替しない）
  $('commandStats').innerHTML=defs.map(d=>`<button data-code="${d[0]}" data-group="${['2PM','2PA','3PM','3PA','FT'].includes(d[0])?'shoot':['OREB','DREB'].includes(d[0])?'rebound':d[0].startsWith('TO')?'turnover':'other'}" class="statbtn ${pendingCode===d[0]?'sel':''}" onclick="chooseCommand('${d[0]}')"><b>${d[1]}</b><small>${d[2]?'+'+d[2]+'点':'記録'}</small></button>`).join('');
  $('commandHint').textContent=unsetTeams.length?'出場5人を設定すると記録できます。':swapTeam?'交代中です。出場選手→控え選手で交代。交代ボタンでも中止できます。':pendingCode?'左右どちらかの出場中の選手をタップして記録してください。コマンドを再タップすると選択解除できます。':'中央のコマンドをタップしてから、左右の出場選手をタップしてください。';
+ const undoBtn=$('undoLastButton');if(undoBtn)undoBtn.disabled=!state.events.length;
  renderQuarterHistory();
 }
 
@@ -1820,17 +1822,15 @@ function shotCourtSvg(events=[],interactive=false){
  '<path d="M340 703 H351 M340 757 H351 M340 812 H351 M340 866 H351 M674 703 H685 M674 757 H685 M674 812 H685 M674 866 H685"/>'+
  '</g>'+markers+'</svg>';
 }
-function openShotLocation(team,index,code){
- shotDraft={mode:'new',team,index,code};
- openShotLocationDialog(teamLabel(team)+' '+playerLabel(state[team][index])+' / '+(code.startsWith('3')?'3P':'2P')+(code.endsWith('M')?' 成功':' 失敗'));
-}
-function openShotLocationForEvent(eventId){
+function openShotLocationForEvent(eventId,isNew=false){
  const e=state.events.find(x=>String(x.id)===String(eventId));if(!e)return;
- shotDraft={mode:'edit',eventId:String(eventId)};
- openShotLocationDialog('シュート位置の変更');
+ shotDraft={mode:'edit',eventId:String(eventId),isNew:!!isNew};
+ openShotLocationDialog(isNew?teamLabel(e.team)+' '+playerLabel(state[e.team][e.playerIndex])+' / '+(e.code.startsWith('3')?'3P':'2P')+(e.code.endsWith('M')?' 成功':' 失敗'):'シュート位置の変更');
 }
 function openShotLocationDialog(title){
- openModal('<div class="shot-location-dialog"><h2>'+esc(title)+'</h2><p class="muted">実際にシュートを打った場所をハーフコート上でタップしてください。ゴールは下側です。</p><div class="shot-court-wrap">'+shotCourtSvg([],true)+'</div><p class="shot-map-note">タップした位置がそのまま保存されます。ゴール側を下にしたハーフコート図です。</p><div class="shot-modal-actions"><button type="button" onclick="cancelShotLocation()">キャンセル</button></div></div>');
+ const isNew=!!shotDraft?.isNew;
+ const noLocLabel=isNew?'位置なしで確定':'位置なしにする';
+ openModal('<div class="shot-location-dialog"><h2>'+esc(title)+'</h2><p class="muted">実際にシュートを打った場所をハーフコート上でタップしてください。ゴールは下側です。位置は任意です。急ぐ場合は「'+noLocLabel+'」でそのまま記録できます。</p><div class="shot-court-wrap">'+shotCourtSvg([],true)+'</div><p class="shot-map-note">タップした位置がそのまま保存されます。ゴール側を下にしたハーフコート図です。位置なしの記録は位置分析には含まれませんが、履歴の「位置変更」から後で付けられます。</p><div class="shot-modal-actions"><button type="button" class="primary" onclick="commitShotWithoutLocation()">'+noLocLabel+'</button><button type="button" onclick="cancelShotLocation()">キャンセル</button></div></div>');
 }
 function chooseShotPoint(event){
  if(!shotDraft)return;
@@ -1840,22 +1840,20 @@ function chooseShotPoint(event){
  commitShotLocation(x,y);
 }
 function cancelShotLocation(){
- const mode=shotDraft?.mode;shotDraft=null;closeModal();
- if(mode==='new'){pendingCode=null;selectedPlayer=null;refresh()}
+ // シュート自体は選手タップ時点で記録済み。キャンセルしても記録は消えず、位置だけ未登録になる。
+ shotDraft=null;closeModal();refresh();
+}
+function commitShotWithoutLocation(){
+ if(!shotDraft)return;const draft=shotDraft;
+ const e=state.events.find(v=>String(v.id)===draft.eventId);
+ if(e&&!draft.isNew){delete e.shotX;delete e.shotY}
+ shotDraft=null;saveAll();closeModal();refresh();
+ if($('report')?.classList.contains('active'))renderReport();
 }
 function commitShotLocation(x,y){
  if(!shotDraft)return;const draft=shotDraft;
- if(draft.mode==='edit'){
-  const e=state.events.find(v=>String(v.id)===draft.eventId);if(!e){shotDraft=null;closeModal();return}
-  e.shotX=x;e.shotY=y;
- }else{
-  const {team,index,code}=draft;
-  if(!state[team]?.[index]||!isShotCode(code)){cancelShotLocation();return}
-  if(!isCurrentlyOnCourt(team,index)){alert('記録時点で出場中の選手ではないため、シュートを保存できません。');cancelShotLocation();return}
-  const def=statDefs.find(v=>v[0]===code);if(!def){cancelShotLocation();return}
-  state.events.push({id:Date.now()+'_'+Math.random(),team,playerIndex:index,player:playerLabel(state[team][index]),code,label:def[1],points:def[2],period:currentPeriod,time:new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}),shotX:x,shotY:y});
-  pendingCode=null;selectedPlayer=null;
- }
+ const e=state.events.find(v=>String(v.id)===draft.eventId);if(!e){shotDraft=null;closeModal();return}
+ e.shotX=x;e.shotY=y;
  shotDraft=null;saveAll();closeModal();refresh();
  if($('report')?.classList.contains('active'))renderReport();
 }
@@ -1901,12 +1899,23 @@ function renderShotAnalysis(){
 }
 
 function isCurrentlyOnCourt(t,i){return ['home','away'].includes(t)&&Number.isInteger(Number(i))&&(state.lineups?.[t]||[]).includes(Number(i))&&!!state[t]?.[Number(i)]}
+let lastRecordGuard={key:'',at:0};
+function isDoubleTapRecord(t,i,code){
+ // U18 Ver.62と同様、同一選手・同一項目・同一Qの350ms以内の再記録を二重タップとして抑止する。
+ const now=Date.now(),key=t+'|'+i+'|'+code+'|'+currentPeriod;
+ if(lastRecordGuard.key===key&&now-lastRecordGuard.at<350)return true;
+ lastRecordGuard={key,at:now};return false;
+}
 function record(code,forcedTeam=null,forcedPlayer=null){let t=forcedTeam||selectedTeam;let i=forcedPlayer!==null?forcedPlayer:selectedPlayer;if(i===null||!state[t]?.[i]||!isCurrentlyOnCourt(t,i)){alert('出場中の選手を選択してください。ベンチの選手には記録できません。');return}
  let d=statDefs.find(x=>x[0]===code);if(!d)return;
  if(code==='FT'){openFT(t,i);return false;}
- if(isShotCode(code)){openShotLocation(t,i,code);return false;}
- state.events.push({id:Date.now()+'_'+Math.random(),team:t,playerIndex:i,player:playerLabel(state[t][i]),code,label:d[1],points:d[2],period:currentPeriod,time:new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})});
- saveAll();refresh();return true}
+ if(isDoubleTapRecord(t,i,code))return true;
+ const ev={id:Date.now()+'_'+Math.random(),team:t,playerIndex:i,player:playerLabel(state[t][i]),code,label:d[1],points:d[2],period:currentPeriod,time:new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})};
+ state.events.push(ev);
+ saveAll();refresh();
+ // シュート位置は任意。記録は確定済みで、ダイアログを閉じても消えない。
+ if(isShotCode(code))openShotLocationForEvent(ev.id,true);
+ return true}
 function openFT(t,i){
  window.ftTeam=t;window.ftPlayer=i;ftTotal=0;window.ftResults=[];
  openModal(`<h2>${esc(teamLabel(t))} ${esc(playerLabel(state[t][i]))} FT</h2><p class="muted">① 本数を選ぶ → ② 各投の ○ IN / × OUT を選ぶ。全投入力後に自動記録します。</p><div class="toolbar">${[1,2,3].map(n=>`<button id="ftN${n}" onclick="ftAttempts('${t}',${i},${n})">${n}本</button>`).join('')}</div><div id="ftAttemptsArea" style="margin-top:14px"></div><button onclick="closeModal()">閉じる</button>`);
@@ -2010,6 +2019,11 @@ function undo(id){
  saveAll();refresh();
 
  if($('report')?.classList.contains('active'))renderReport();
+}
+function undoLastRecord(){
+ const last=state.events[state.events.length-1];
+ if(!last){alert('取り消せる記録がありません。');return}
+ undo(last.id);
 }
 // 動的に描画し直される記録ボタンも確実に動作するようイベント委譲する。
 document.getElementById('modalRoot').addEventListener('click',function(e){const b=e.target.closest('.history-dialog .undo-event-btn');if(!b)return;e.preventDefault();e.stopPropagation();undo(b.getAttribute('data-event-id'));});
