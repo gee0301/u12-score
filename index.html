@@ -2020,7 +2020,7 @@ function hasPlayedForReport(t,index){
 function visibleReportPlayers(t){
  return state[t].map((p,i)=>({player:p,index:i})).filter(({index})=>hasPlayedForReport(t,index));
 }
-function periodEventPoints(e){const value=Number(e?.points);if(Number.isFinite(value))return value;if(e?.code==='2PM')return 2;if(e?.code==='3PM')return 3;if(e?.code==='FTM')return 1;return 0;}
+function periodEventPoints(e){const raw=e?.points;const value=Number(raw);if(raw!==null&&raw!==undefined&&raw!==''&&Number.isFinite(value))return value;if(e?.code==='2PM')return 2;if(e?.code==='3PM')return 3;if(e?.code==='FTM')return 1;return 0;}
 function pointsInPeriod(team,period){return state.events.filter(e=>e.team===team&&Number(e.period)===Number(period)).reduce((sum,e)=>sum+periodEventPoints(e),0);}
 function renderReport(){let hs=state.events.filter(e=>e.team==='home').reduce((s,e)=>s+e.points,0),as=state.events.filter(e=>e.team==='away').reduce((s,e)=>s+e.points,0);$('rHomeName').textContent=state.homeName;$('rAwayName').textContent=state.awayName;$('rHomeScore').textContent=hs;$('rAwayScore').textContent=as;
  const reportQ=$('reportQuarterScores');
