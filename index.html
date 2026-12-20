@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.101</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.102</title>
 <style>
 :root{--navy:#183153;--blue:#245ca6;--bg:#edf1f6;--line:#c8d1dc;--green:#e7f5eb;--red:#fff0ef}
 /* Ver.81: stale title and duplicate record instructions cleaned; scoring controls preserved. */
@@ -1318,6 +1318,14 @@ button:active,.player:active,.statbtn:active,.quarter-player-choice:active{
 #statsTables .stats-report-table td{font-size:12px;white-space:nowrap}
 #teamShootingSummary table td{font-size:clamp(10px,1.1vw,13px);white-space:nowrap}
 #periodTable table td{font-size:15px;font-weight:700}
+
+/* Ver.102: lineup setup guidance, portrait date/time fit */
+#record .player.unset-slot{width:100%;border-style:dashed;text-align:center;color:#aeb9c8;background:transparent;cursor:pointer}
+@media (max-width:480px) and (orientation:portrait){
+ #setup .date-time-pair{grid-template-columns:minmax(0,1fr)}
+ #setup .date-time-pair input,.wizard-box input[type="date"],.wizard-box input[type="time"]{width:100%;min-width:0;max-width:100%;padding-inline:6px;font-size:16px}
+}
+#offlineStatus button{margin-left:8px;padding:2px 8px;border-radius:6px;border:1px solid #697384;background:transparent;color:#fff;font:inherit;cursor:pointer}
 </style></head><body><div id="offlineStatus" role="status" aria-live="polite" style="position:fixed;bottom:calc(8px + env(safe-area-inset-bottom, 0px));right:8px;z-index:9000;background:#252b36;color:#fff;border:1px solid #697384;border-radius:9px;padding:6px 10px;font:600 12px system-ui,sans-serif;max-width:65vw;box-shadow:0 2px 9px #0005">オフライン準備を確認中…</div>
 <header class="no-print app-header"><h1>U12 バスケットボール スタッツ記録</h1><div class="menu-wrap"><button id="menuToggle" class="menu-toggle" type="button" onclick="toggleAppMenu()" aria-expanded="false" aria-controls="appMenu">☰ メニュー</button><nav id="appMenu" class="app-menu" hidden><button onclick="menuGo('setup')">試合設定</button><button onclick="menuGo('record')">試合記録</button><button onclick="menuGo('report')">集計・出力</button><label class="theme-menu-label" for="themeSelect">画面カラー<select id="themeSelect" onchange="setAppTheme(this.value)"><option value="light">明るい標準</option><option value="sky">スカイブルー</option><option value="mint">ミントグリーン</option><option value="lavender">ラベンダー</option><option value="dark">ダーク</option></select></label></nav></div></header><main>
 <section id="setup" class="page active">
@@ -1370,17 +1378,19 @@ document.addEventListener('click',e=>{if(!e.target.closest('.menu-wrap')&&$('app
 let setupWizardStep=0;
 function beginSetupWizard(){setupWizardStep=0;renderSetupWizard()}
 function renderSetupWizard(){
- const root=$('setupWizardRoot');const steps=['大会名','試合内容','試合日','試合開始予定時刻'];
+ const root=$('setupWizardRoot');const steps=['大会名','試合内容','試合日','試合開始予定時刻','チーム名'];
  let field='';
  if(setupWizardStep===0)field='<label for="wizEvent">大会名<input id="wizEvent" placeholder="大会名を入力" autocomplete="off"></label>';
  if(setupWizardStep===1)field='<label for="wizType">試合内容<select id="wizType"><option value="">選択してください</option>'+['練習試合','春季大会','夏季大会','秋季大会','冬季大会','フレッシュ'].map(v=>'<option value="'+v+'">'+v+'</option>').join('')+'</select></label>';
  if(setupWizardStep===2)field='<label for="wizDate">試合日（本日の日付）<input id="wizDate" type="date"></label>';
  if(setupWizardStep===3)field='<label for="wizTime">試合開始予定時刻（現在時刻を10分単位で切り上げ）<input id="wizTime" type="time" step="600"></label>';
- root.innerHTML='<div class="wizard-shade"><div class="wizard-box" role="dialog" aria-modal="true" aria-label="試合設定"><div class="wizard-step">試合設定 '+(setupWizardStep+1)+' / 4</div><h2>'+steps[setupWizardStep]+'</h2>'+field+'<div class="toolbar">'+(setupWizardStep>0?'<button type="button" onclick="previousSetupWizard()">戻る</button>':'')+'<button type="button" class="primary" onclick="nextSetupWizard()">'+(setupWizardStep===3?'確認して完了':'次へ')+'</button></div></div></div>';
+ if(setupWizardStep===4)field='<label for="wizHomeName">自チーム名<input id="wizHomeName" placeholder="自チーム" autocomplete="off"></label><label for="wizAwayName">相手チーム名<input id="wizAwayName" placeholder="相手チーム" autocomplete="off"></label>';
+ root.innerHTML='<div class="wizard-shade"><div class="wizard-box" role="dialog" aria-modal="true" aria-label="試合設定"><div class="wizard-step">試合設定 '+(setupWizardStep+1)+' / 5</div><h2>'+steps[setupWizardStep]+'</h2>'+field+'<div class="toolbar">'+(setupWizardStep>0?'<button type="button" onclick="previousSetupWizard()">戻る</button>':'')+'<button type="button" class="primary" onclick="nextSetupWizard()">'+(setupWizardStep===4?'確認して完了':'次へ')+'</button></div></div></div>';
  if(setupWizardStep===0)$('wizEvent').value=state.eventName||'';
  if(setupWizardStep===1)$('wizType').value=state.matchType||'';
  if(setupWizardStep===2)$('wizDate').value=state.gameDate||todayLocal();
  if(setupWizardStep===3)$('wizTime').value=state.gameTime||roundedTimeLocal();
+ if(setupWizardStep===4){$('wizHomeName').value=state.homeName&&state.homeName!=='自チーム'?state.homeName:'';$('wizAwayName').value=state.awayName&&state.awayName!=='相手チーム'?state.awayName:''}
 }
 function previousSetupWizard(){setupWizardStep=Math.max(0,setupWizardStep-1);renderSetupWizard()}
 function nextSetupWizard(){
@@ -1388,7 +1398,8 @@ function nextSetupWizard(){
  if(setupWizardStep===1){state.matchType=$('wizType').value;$('matchType').value=state.matchType}
  if(setupWizardStep===2){if(!$('wizDate').value){alert('試合日を確認してください');return}state.gameDate=$('wizDate').value;$('gameDate').value=state.gameDate}
  if(setupWizardStep===3){if(!$('wizTime').value){alert('試合開始予定時刻を確認してください');return}state.gameTime=$('wizTime').value;$('gameTime').value=state.gameTime}
- if(setupWizardStep<3){setupWizardStep++;renderSetupWizard();return}
+ if(setupWizardStep===4){state.homeName=$('wizHomeName').value.trim()||'自チーム';state.awayName=$('wizAwayName').value.trim()||'相手チーム';$('homeName').value=state.homeName;$('awayName').value=state.awayName}
+ if(setupWizardStep<4){setupWizardStep++;renderSetupWizard();return}
  $('setupWizardRoot').replaceChildren();saveAll();show('setup');openRosterMethodSetup();
 }
 
@@ -1430,7 +1441,7 @@ function orderedIndices(t){return state[t].map((p,i)=>i).sort((a,b)=>Number(stat
 function renderRosters(){['home','away'].forEach(t=>{let box=$(t+'Roster');box.innerHTML='';orderedIndices(t).forEach(i=>{let p=state[t][i];let d=document.createElement('div');d.className='grid';d.style.margin='5px 0';d.innerHTML=`<input placeholder="背番号" value="${esc(p.no)}" onchange="state.${t}[${i}].no=this.value;saveAll()"><input placeholder="選手名" value="${esc(p.name)}" onchange="state.${t}[${i}].name=this.value;saveAll()">`;box.appendChild(d)})})}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function syncSettings(){['eventName','matchType','gameDate','gameTime','homeName','awayName'].forEach(k=>{let el=$(k);if(el)state[k]=el.value});saveAll()}
-function saveAll(){syncNoSave();try{localStorage.setItem('u12stats_v1',JSON.stringify(state));localStorage.setItem('u12_home_profile_v22',JSON.stringify({name:state.homeName,players:state.home.map(p=>({no:p.no,name:p.name}))}))}catch(e){}}
+function saveAll(){syncNoSave();state.currentPeriod=currentPeriod;if(typeof rosterMethods!=='undefined')state.rosterMethods={...rosterMethods};try{localStorage.setItem('u12stats_v1',JSON.stringify(state));localStorage.setItem('u12_home_profile_v22',JSON.stringify({name:state.homeName,players:state.home.map(p=>({no:p.no,name:p.name}))}))}catch(e){}}
 function syncNoSave(){['eventName','matchType','gameDate','gameTime','homeName','awayName'].forEach(k=>{if($(k))state[k]=$(k).value})}
 function loadState(){try{let x=JSON.parse(localStorage.getItem('u12stats_v1'));if(x){state=normalizeStateData(x);} }catch(e){};state=normalizeStateData(state);seedRoster();ensureLineups();['eventName','matchType','gameDate','gameTime','homeName','awayName'].forEach(k=>{if($(k))$(k).value=state[k]??''});renderRosters()}
 function setMode(m){entryMode='event';pendingCode=null;refresh()}
@@ -1674,12 +1685,13 @@ function participationSlash(t,i,q){return state.participationMarks?.[t]?.[q]?.in
 function canSubstituteNow(){return Number(currentPeriod)>=4}
 function blockEarlyQuarterSubstitution(){if(canSubstituteNow())return false;alert('U12ルール：1〜3Qは試合中の選手交代はできません。4Q以降に操作してください。');return true}
 function openSub(t){
- if(blockEarlyQuarterSubstitution())return;
  ensureLineups();
  const active=state.lineups[t]||[];
+ // 出場5人が未設定の場合は、Qにかかわらず初期設定を許可する（交代制限は設定済みの場合のみ）。
  if(active.length!==5){
-  return openModal(`<div class="multi-sub-dialog"><h2>${esc(teamLabel(t))} 選手変更</h2><p>現在の出場選手が${active.length}人です。先に5人を設定してください。</p><div class="toolbar"><button class="primary" onclick="closeModal();openLineupWizardForSub('${t}')">出場5人を設定</button><button onclick="closeModal()">閉じる</button></div></div>`);
+  return openModal(`<div class="multi-sub-dialog"><h2>${esc(teamLabel(t))} 出場5人の設定</h2><p>現在の出場選手が${active.length}人です。記録するには出場5人の設定が必要です。「出場5人を設定」から5人を選んでください。</p><div class="toolbar"><button class="primary" onclick="closeModal();openLineupWizardForSub('${t}')">出場5人を設定</button><button onclick="closeModal()">閉じる</button></div></div>`);
  }
+ if(blockEarlyQuarterSubstitution())return;
  const bench=state[t].map((p,i)=>i).filter(i=>!active.includes(i));
  openModal(`<div class="multi-sub-dialog"><h2>${esc(teamLabel(t))} 選手変更</h2><p class="muted">① 下げる選手を選ぶ → ② 入れる選手を同じ人数だけ選ぶ → ③ 確定。1人から5人まで、同じ画面で変更できます。</p>
  <div class="sub-two-cols"><section><h3>① OUT（下げる選手）</h3><div class="sub-choice-grid">${active.map(i=>`<label class="sub-choice"><input type="checkbox" class="subOut" value="${i}" onchange="updateSubSelection('${t}')"><span>${esc(playerLabel(state[t][i]))}</span></label>`).join('')}</div></section>
@@ -1690,7 +1702,8 @@ function openSub(t){
 }
 function openLineupWizardForSub(t){
  const active=state.lineups[t]||[];
- openModal(`<h2>${esc(teamLabel(t))} 出場5人の設定</h2><p>出場させる5人を選択してください。</p><div class="sub-choice-grid">${state[t].map((p,i)=>`<label class="sub-choice"><input type="checkbox" class="subInitial" value="${i}" ${active.includes(i)?'checked':''} onchange="updateInitialSelection()"><span>${esc(playerLabel(p))}</span></label>`).join('')}</div><div id="initialSelectionStatus" class="sub-selection-status"></div><div class="toolbar"><button class="primary" onclick="applyInitialLineup('${t}')">5人を確定</button><button onclick="closeModal()">キャンセル</button></div>`);
+ const rosterNote=state[t].length<5?`<p class="muted">登録選手が${state[t].length}人しかいません。先に「＋選手」または試合設定で選手を5人以上登録してください。</p>`:'';
+ openModal(`<h2>${esc(teamLabel(t))} 出場5人の設定</h2><p>出場させる5人を選択してください。</p>${rosterNote}<div class="sub-choice-grid">${state[t].map((p,i)=>`<label class="sub-choice"><input type="checkbox" class="subInitial" value="${i}" ${active.includes(i)?'checked':''} onchange="updateInitialSelection()"><span>${esc(playerLabel(p))}</span></label>`).join('')}</div><div id="initialSelectionStatus" class="sub-selection-status"></div><div class="toolbar"><button class="primary" onclick="applyInitialLineup('${t}')">5人を確定</button><button onclick="closeModal()">キャンセル</button></div>`);
  updateInitialSelection();
 }
 function updateInitialSelection(){
@@ -1770,15 +1783,16 @@ function refresh(){
  for(const t of ['home','away']){
   $(t+'CourtTitle').textContent=teamLabel(t);let active=state.lineups[t];
   $(t+'PeriodFouls').innerHTML=esc(periodName(currentPeriod))+' チームF：<strong>'+quarterTeamFoulCount(t,currentPeriod)+'</strong>';
-  $(t+'Five').innerHTML=active.map(i=>`<button class="player ${swapTeam===t&&swapOut===i?'active':selectedTeam===t&&selectedPlayer===i?'active':''}" onclick="pickCourt('${t}',${i})"><strong>${esc(playerLabel(state[t][i]))}<span class="court-foul-count ${personalFoulCount(t,i)>=5?'foul-five':''}">F ${personalFoulCount(t,i)}</span></strong><small>${swapTeam===t?'交代で下がる選手を選択':'出場中'}</small></button>`).join('')+Array.from({length:Math.max(0,5-active.length)},()=>'<div class="player" style="border-style:dashed;text-align:center;color:#8794a5">未設定</div>').join('');
+  $(t+'Five').innerHTML=active.map(i=>`<button class="player ${swapTeam===t&&swapOut===i?'active':selectedTeam===t&&selectedPlayer===i?'active':''}" onclick="pickCourt('${t}',${i})"><strong>${esc(playerLabel(state[t][i]))}<span class="court-foul-count ${personalFoulCount(t,i)>=5?'foul-five':''}">F ${personalFoulCount(t,i)}</span></strong><small>${swapTeam===t?'交代で下がる選手を選択':'出場中'}</small></button>`).join('')+Array.from({length:Math.max(0,5-active.length)},()=>`<button type="button" class="player unset-slot" onclick="openSub('${t}')">未設定（タップして出場5人を設定）</button>`).join('');
   $(t+'Bench').innerHTML=state[t].map((p,i)=>active.includes(i)?'':`<button type="button" onclick="openSub('${t}')">${esc(playerLabel(p))}</button>`).join('')||'<span class="muted">控えなし</span>';
  }
  for(const t of ['home','away']){$(t+'SwapButton').classList.toggle('sel',swapTeam===t)}
  // コマンド先行方式では旧入力モードのボタンは存在しない。
- $('selectedBanner').textContent=swapTeam?(swapOut===null?'交代：'+teamLabel(swapTeam)+'の出場選手をタップ':'交代：控え選手をタップして確定（もう一度出場選手を押すと変更可）'):pendingCode?'「'+(statDefs.find(d=>d[0]===pendingCode)||[])[1]+'」：左右の選手を選択':selectedPlayer===null?'左右の出場選手を選択':teamLabel(selectedTeam)+' / '+playerLabel(state[selectedTeam][selectedPlayer]);
+ const unsetTeams=['home','away'].filter(x=>(state.lineups[x]||[]).length!==5);
+ $('selectedBanner').textContent=unsetTeams.length?('出場5人が未設定です：'+unsetTeams.map(x=>teamLabel(x)+'（'+(state.lineups[x]||[]).length+'/5人）').join('、')+'。「選手変更」または「未設定」枠をタップして設定してください'):swapTeam?(swapOut===null?'交代：'+teamLabel(swapTeam)+'の出場選手をタップ':'交代：控え選手をタップして確定（もう一度出場選手を押すと変更可）'):pendingCode?'「'+(statDefs.find(d=>d[0]===pendingCode)||[])[1]+'」：左右の選手を選択':selectedPlayer===null?'左右の出場選手を選択':teamLabel(selectedTeam)+' / '+playerLabel(state[selectedTeam][selectedPlayer]);
  const defs=statDefs; // 3Pは常時有効（試合設定で切替しない）
  $('commandStats').innerHTML=defs.map(d=>`<button data-code="${d[0]}" data-group="${['2PM','2PA','3PM','3PA','FT'].includes(d[0])?'shoot':['OREB','DREB'].includes(d[0])?'rebound':d[0].startsWith('TO')?'turnover':'other'}" class="statbtn ${pendingCode===d[0]?'sel':''}" onclick="chooseCommand('${d[0]}')"><b>${d[1]}</b><small>${d[2]?'+'+d[2]+'点':'記録'}</small></button>`).join('');
- $('commandHint').textContent=swapTeam?'交代中です。出場選手→控え選手で交代。交代ボタンでも中止できます。':pendingCode?'左右どちらかの出場中の選手をタップして記録してください。コマンドを再タップすると選択解除できます。':'中央のコマンドをタップしてから、左右の出場選手をタップしてください。';
+ $('commandHint').textContent=unsetTeams.length?'出場5人を設定すると記録できます。':swapTeam?'交代中です。出場選手→控え選手で交代。交代ボタンでも中止できます。':pendingCode?'左右どちらかの出場中の選手をタップして記録してください。コマンドを再タップすると選択解除できます。':'中央のコマンドをタップしてから、左右の出場選手をタップしてください。';
  renderQuarterHistory();
 }
 
@@ -2184,10 +2198,34 @@ function applyNewGame(){
  const info=$('newGameNotice');if(info)info.textContent='新しい試合の白紙設定です。自チームだけ保持しました。相手チーム・大会名・試合日・試合記録は初期化済みです。';
  window.scrollTo(0,0);
 }
-// 新規起動時は過去の試合記録を復元せず、毎回空の試合で開始する。
-try{const saved=JSON.parse(localStorage.getItem('u12_home_profile_v22'));if(saved&&Array.isArray(saved.players)){state.homeName=saved.name||'自チーム';state.home=saved.players.map(p=>({no:String(p.no),name:p.name||'',events:[]}));$('homeName').value=state.homeName}}catch(e){}state.gameDate='';$('gameDate').value='';state.gameTime='';$('gameTime').value='';$('matchType').value='';$('awayName').value=state.awayName;seedRoster();ensureLineups();renderRosters();populatePeriods();refresh();show('setup');
+// 起動時: 保存済みの試合があれば全項目を復元し、ウィザードは再表示しない。
+// 保存データが無い／白紙の場合のみ、自チームのプロフィールを引き継いで新規設定を始める。
+let restoredGame=false;
+try{
+ const savedGame=JSON.parse(localStorage.getItem('u12stats_v1'));
+ const hasGame=savedGame&&typeof savedGame==='object'&&(
+  (Array.isArray(savedGame.events)&&savedGame.events.length>0)||
+  savedGame.eventName||savedGame.matchType||savedGame.gameDate||savedGame.gameTime||
+  (savedGame.awayName&&savedGame.awayName!=='相手チーム')||
+  (Array.isArray(savedGame.away)&&savedGame.away.length>0)||
+  (savedGame.lineups&&((savedGame.lineups.home||[]).length>0||(savedGame.lineups.away||[]).length>0)));
+ if(hasGame){
+  state=normalizeStateData(savedGame);
+  if(state.rosterMethods&&typeof state.rosterMethods==='object')rosterMethods={...rosterMethods,...state.rosterMethods};
+  const savedPeriod=Number(state.currentPeriod);
+  if(Number.isInteger(savedPeriod)&&savedPeriod>=1&&savedPeriod<=regulationPeriods()+3){currentPeriod=savedPeriod;historyPeriod=savedPeriod}
+  restoredGame=true;
+ }
+}catch(e){}
+if(!restoredGame){
+ try{const saved=JSON.parse(localStorage.getItem('u12_home_profile_v22'));if(saved&&Array.isArray(saved.players)){state.homeName=saved.name||'自チーム';state.home=saved.players.map(p=>({no:String(p.no),name:p.name||'',events:[]}))}}catch(e){}
+}
+seedRoster();ensureLineups();
+['eventName','matchType','gameDate','gameTime','homeName','awayName'].forEach(k=>{if($(k))$(k).value=state[k]??''});
+renderRosters();populatePeriods();refresh();
+show(restoredGame&&(state.events.length>0||((state.lineups.home||[]).length===5&&(state.lineups.away||[]).length===5))?'record':'setup');
 document.querySelectorAll('#setup input,#setup select').forEach(el=>el.addEventListener('change',()=>{syncSettings();refresh()}));
-beginSetupWizard();
+if(!restoredGame)beginSetupWizard();
 initHistoryDisplayMode();
 initAppTheme();
 </script>
@@ -2195,9 +2233,20 @@ initAppTheme();
 // HTTPS版のオフライン利用状況を表示。記録内容はネットワークに送信しません。
 (function () {
   const status = document.getElementById('offlineStatus');
+  let hideTimer = null;
   function display(message, ready) {
     status.textContent = message;
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = '閉じる';
+    close.setAttribute('aria-label', '通知を閉じる');
+    close.addEventListener('click', function () { status.style.display = 'none'; });
+    status.appendChild(close);
+    status.style.display = '';
     status.style.borderColor = ready ? '#3c9669' : '#9a7840';
+    // 操作ボタンを覆い続けないよう、数秒で自動的に消す。
+    if (hideTimer) clearTimeout(hideTimer);
+    hideTimer = setTimeout(function () { status.style.display = 'none'; }, 6000);
   }
   function updateConnection() {
     if (!navigator.onLine) display('オフライン：端末内で使用中', true);
