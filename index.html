@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.100</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.101</title>
 <style>
 :root{--navy:#183153;--blue:#245ca6;--bg:#edf1f6;--line:#c8d1dc;--green:#e7f5eb;--red:#fff0ef}
 /* Ver.81: stale title and duplicate record instructions cleaned; scoring controls preserved. */
@@ -2055,7 +2055,7 @@ function generatePNG(){
  const c=document.createElement('canvas'),ctx=c.getContext('2d');
  const visibleOTPeriods=displayPeriods().filter(p=>p>regulationPeriods());
  const otDetailRows=visibleOTPeriods.reduce((sum,p)=>sum+['home','away'].reduce((n,t)=>n+new Set([...(state.participationMarks?.[t]?.[p]||[]),...state.events.filter(e=>e.team===t&&Number(e.period)===Number(p)).map(e=>Number(e.playerIndex))].filter(i=>Number.isInteger(i)&&i>=0&&i<state[t].length)).size,0),0);
- const W=1800, margin=30, headH=210, rowH=31, sectionH=108, summaryRowH=66, homeRows=visibleReportPlayers('home').length, awayRows=visibleReportPlayers('away').length, sectionHeight=n=>sectionH+rowH*(n+1)+summaryRowH+10, H=headH+sectionHeight(homeRows)+sectionHeight(awayRows)+310+otDetailRows*20;
+ const W=1800, margin=30, headH=210, rowH=31, sectionH=108, summaryRowH=66, homeRows=visibleReportPlayers('home').length, awayRows=visibleReportPlayers('away').length, sectionHeight=n=>sectionH+rowH*(n+1)+summaryRowH+10, otSectionHeight=visibleOTPeriods.length?39+visibleOTPeriods.length*62+otDetailRows*20+50:50, H=headH+sectionHeight(homeRows)+sectionHeight(awayRows)+otSectionHeight;
  c.width=W;c.height=H;ctx.fillStyle='white';ctx.fillRect(0,0,W,H);
  const drawText=(str,x,y,size=15,bold=false,align='left')=>{ctx.fillStyle='#172538';ctx.font=(bold?'bold ':'')+size+'px sans-serif';ctx.textAlign=align;ctx.fillText(String(str??''),x,y)};
  const drawHighlight=(str,x,y,size=15,red=false,align='left')=>{ctx.save();ctx.fillStyle=red?'#d71920':'#172538';ctx.font=(red?'900 ':'bold ')+size+'px sans-serif';ctx.textAlign=align;ctx.fillText(String(str??''),x,y);ctx.restore()};
@@ -2063,7 +2063,7 @@ function generatePNG(){
  drawText('ミニバスケットボール　デジタルスコアシート',margin,38,29,true);
  drawText('大会：'+(state.eventName||'　　　　　　　')+'　試合内容：'+(state.matchType||'練習試合')+'　試合日：'+state.gameDate+' '+(state.gameTime||''),margin,75,19);
  drawText(`${state.homeName}　${sumPoints('home')}　―　${sumPoints('away')}　${state.awayName}`,margin,110,25,true);
- // 試合合計の直下に、Qごとの得点を独立した帯で大きく表示。
+ // 試合合計の直下に、Qごとの得点を独立した帯で大きく表示。通常Qのみ表示し、OTは記録がある場合だけ追加。
  const scorePeriods=displayPeriods();
  const qBandY=132,qBandH=54;
  ctx.fillStyle='#e9eff5';ctx.fillRect(margin,qBandY,W-2*margin,qBandH);
