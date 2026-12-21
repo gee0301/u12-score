@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.104</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.105</title>
 <style>
 :root{--navy:#183153;--blue:#245ca6;--bg:#edf1f6;--line:#c8d1dc;--green:#e7f5eb;--red:#fff0ef}
 /* Ver.81: stale title and duplicate record instructions cleaned; scoring controls preserved. */
@@ -1321,7 +1321,7 @@ button:active,.player:active,.statbtn:active,.quarter-player-choice:active{
 
 /* Ver.102: lineup setup guidance, portrait date/time fit */
 /* Ver.103: optional shot location, undo-last button, live roster names, double-tap guard (aligned with U18) */
-/* Ver.104: report period/player filters and CSV export (aligned with U18) */
+/* Ver.105: report period/player filters and CSV export (aligned with U18) */
 .report-filter-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
 .report-filter-row label{min-width:0}
 .report-filter-row select{width:100%;min-width:0}
@@ -1336,6 +1336,17 @@ button:active,.player:active,.statbtn:active,.quarter-player-choice:active{
  #setup .date-time-pair input,.wizard-box input[type="date"],.wizard-box input[type="time"]{width:100%;min-width:0;max-width:100%;padding-inline:6px;font-size:16px}
 }
 #offlineStatus button{margin-left:8px;padding:2px 8px;border-radius:6px;border:1px solid #697384;background:transparent;color:#fff;font:inherit;cursor:pointer}
+
+/* 画面はみ出し防止（全項目を画面内にそろえる） */
+html,body{max-width:100%;overflow-x:hidden}
+*,*::before,*::after{box-sizing:border-box}
+img,svg,canvas,video{max-width:100%}
+input,select,textarea,button{max-width:100%;min-width:0}
+input[type="date"],input[type="time"]{display:block;width:100%;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none}
+label,.fields>*,.grid2>*,.record-grid>*,.panel{min-width:0;max-width:100%}
+.actions,.filters,.nav{flex-wrap:wrap}
+.tablewrap{max-width:100%;overflow-x:auto}
+dialog{max-width:calc(100vw - 24px)}
 </style></head><body><div id="offlineStatus" role="status" aria-live="polite" style="position:fixed;bottom:calc(8px + env(safe-area-inset-bottom, 0px));right:8px;z-index:9000;background:#252b36;color:#fff;border:1px solid #697384;border-radius:9px;padding:6px 10px;font:600 12px system-ui,sans-serif;max-width:65vw;box-shadow:0 2px 9px #0005">オフライン準備を確認中…</div>
 <header class="no-print app-header"><h1>U12 バスケットボール スタッツ記録</h1><div class="menu-wrap"><button id="menuToggle" class="menu-toggle" type="button" onclick="toggleAppMenu()" aria-expanded="false" aria-controls="appMenu">☰ メニュー</button><nav id="appMenu" class="app-menu" hidden><button onclick="menuGo('setup')">試合設定</button><button onclick="menuGo('record')">試合記録</button><button onclick="menuGo('report')">集計・出力</button><label class="theme-menu-label" for="themeSelect">画面カラー<select id="themeSelect" onchange="setAppTheme(this.value)"><option value="light">明るい標準</option><option value="sky">スカイブルー</option><option value="mint">ミントグリーン</option><option value="lavender">ラベンダー</option><option value="dark">ダーク</option></select></label></nav></div></header><main>
 <section id="setup" class="page active">
