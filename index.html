@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.105</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#183153"><meta name="apple-mobile-web-app-title" content="U12スタッツ"><title>U12 デジタルスコアシート Ver.106</title>
 <style>
 :root{--navy:#183153;--blue:#245ca6;--bg:#edf1f6;--line:#c8d1dc;--green:#e7f5eb;--red:#fff0ef}
 /* Ver.81: stale title and duplicate record instructions cleaned; scoring controls preserved. */
@@ -1347,6 +1347,22 @@ label,.fields>*,.grid2>*,.record-grid>*,.panel{min-width:0;max-width:100%}
 .actions,.filters,.nav{flex-wrap:wrap}
 .tablewrap{max-width:100%;overflow-x:auto}
 dialog{max-width:calc(100vw - 24px)}
+
+/* Ver.106: live team fouls in scorebar, participation Q chips, record feedback */
+.score-team-fouls{display:inline-flex;align-items:center;gap:4px;margin-top:2px;padding:2px 9px;border:1px solid var(--theme-line,#c8d1dc);border-radius:999px;background:var(--theme-panel,#f8fafc);color:var(--theme-muted,#64748b);font-size:clamp(11px,1.3vw,14px);font-weight:800;line-height:1.35;white-space:nowrap}
+.score-team-fouls strong{color:var(--theme-text,#243247);font-size:1.2em;font-variant-numeric:tabular-nums}
+.q-chips{display:flex;flex-wrap:wrap;gap:2px;margin-top:3px}
+.court-five .q-chips{justify-content:center}
+.q-chip{display:inline-flex;align-items:center;justify-content:center;min-width:24px;padding:1px 3px;border:1px solid var(--theme-line,#c8d1dc);border-radius:999px;background:transparent;color:var(--theme-muted,#94a3b8);font-size:9px;font-weight:800;line-height:1.35;opacity:.72}
+.q-chip.played{background:#2e7d4f;border-color:#2e7d4f;color:#fff;opacity:1}
+.q-chip.current{box-shadow:0 0 0 2px var(--theme-selected-line,#d8a83b) inset}
+.q-chip.current:not(.played){color:var(--theme-text,#243247);opacity:1}
+.bench .q-chips{margin-top:2px}
+#statsTables td.participation-cell{font-size:17px;font-weight:900;color:#2e7d4f;background:rgba(46,125,79,.12)}
+#statsTables td.participation-cell.empty{color:var(--theme-muted,#94a3b8);background:transparent;font-size:12px;font-weight:400}
+.selected-banner.record-feedback{border:2px solid #2e7d4f;background:rgba(46,125,79,.14)!important}
+@media(max-width:700px){.score-team-fouls{font-size:10px;padding:1px 6px}.q-chip{min-width:21px;font-size:8px}}
+@media print{.score-team-fouls{border-color:#999;background:white;color:#333}}
 </style></head><body><div id="offlineStatus" role="status" aria-live="polite" style="position:fixed;bottom:calc(8px + env(safe-area-inset-bottom, 0px));right:8px;z-index:9000;background:#252b36;color:#fff;border:1px solid #697384;border-radius:9px;padding:6px 10px;font:600 12px system-ui,sans-serif;max-width:65vw;box-shadow:0 2px 9px #0005">オフライン準備を確認中…</div>
 <header class="no-print app-header"><h1>U12 バスケットボール スタッツ記録</h1><div class="menu-wrap"><button id="menuToggle" class="menu-toggle" type="button" onclick="toggleAppMenu()" aria-expanded="false" aria-controls="appMenu">☰ メニュー</button><nav id="appMenu" class="app-menu" hidden><button onclick="menuGo('setup')">試合設定</button><button onclick="menuGo('record')">試合記録</button><button onclick="menuGo('report')">集計・出力</button><label class="theme-menu-label" for="themeSelect">画面カラー<select id="themeSelect" onchange="setAppTheme(this.value)"><option value="light">明るい標準</option><option value="sky">スカイブルー</option><option value="mint">ミントグリーン</option><option value="lavender">ラベンダー</option><option value="dark">ダーク</option></select></label></nav></div></header><main>
 <section id="setup" class="page active">
@@ -1360,7 +1376,7 @@ dialog{max-width:calc(100vw - 24px)}
 </div><div class="toolbar"><button class="primary" onclick="saveAll();show('record')">設定を保存して記録へ</button><button onclick="resetAll()">新しい試合（白紙に戻す）</button></div><p id="newGameNotice" class="muted" role="status"></p>
 </section>
 <section id="record" class="page">
-<div class="card scorebar"><div><div id="homeLabel">自チーム</div><div class="score" id="homeScore">0</div></div><div><b id="periodLabel">1Q</b><div class="muted">試合スコア</div><select id="periodSelect" onchange="changeQuarter(this.value)"></select></div><div><div id="awayLabel">相手チーム</div><div class="score" id="awayScore">0</div></div></div>
+<div class="card scorebar"><div><div id="homeLabel">自チーム</div><div class="score" id="homeScore">0</div><div class="score-team-fouls" id="homeScoreFouls" aria-live="polite">チームF <strong>0</strong></div></div><div><b id="periodLabel">1Q</b><div class="muted">試合スコア</div><select id="periodSelect" onchange="changeQuarter(this.value)"></select></div><div><div id="awayLabel">相手チーム</div><div class="score" id="awayScore">0</div><div class="score-team-fouls" id="awayScoreFouls" aria-live="polite">チームF <strong>0</strong></div></div></div>
 <div class="card quarter-live-card"><h2>Q別 得点</h2><div id="quarterLiveScores" class="quarter-live-scores" aria-live="polite"></div></div>
 <div class="record-layout">
 <div class="card team-panel"><h2 id="homeCourtTitle">自チーム</h2><div id="homePeriodFouls" class="period-team-fouls" aria-live="polite">1Q チームF：0</div><h3>出場中の5人</h3><div class="court-five" id="homeFive"></div><div class="toolbar" style="margin:9px 0"><button id="homeSwapButton" class="primary" onclick="openSub('home')">選手変更</button><button onclick="openAdd('home')">＋選手</button></div><h3>控え選手</h3><div class="bench" id="homeBench"></div></div>
@@ -1457,6 +1473,7 @@ let shotAnalysisTeam='all',shotAnalysisPlayer='all',shotAnalysisType='all';
 let reportPeriodFilter='ALL',reportPlayerFilter='ALL';
 let historyPeriod=1;let historyTeam='all';
 let currentPeriod=1,selectedTeam='home',selectedPlayer=null,entryMode='event',pendingCode=null,swapTeam=null,swapOut=null;
+let lastRecordFeedback='';
 const statDefs=[['2PM','2点IN ②',2],['2PA','2点OUT 2',0],['FT','FT（本数指定）',0],['3PM','3点IN ③',3],['3PA','3点OUT 3',0],['OREB','OR',0],['DREB','DR',0],['PF','F ファール',0],['BLK','ブロック',0],['AST','Assist A',0],['STL','Steal S',0],['TO_DRIBBLE','TO ドリブルミス D',0],['TO_PASS','TO パスミス P',0],['TO_TRAVEL','TO トラベリング T',0]];
 function $(id){return document.getElementById(id)}
 function show(id){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));$(id).classList.add('active');document.body.classList.toggle('record-active',id==='record');refresh();if(id==='report')renderReport()}
@@ -1706,6 +1723,13 @@ function nextQuarterLineup(){
  selectedPlayer=null;pendingCode=null;swapTeam=null;swapOut=null;lineupWizard=null;saveAll();renderRosters();closeModal();refresh();
 }
 function participationSlash(t,i,q){return state.participationMarks?.[t]?.[q]?.includes(i)?'/':''}
+function participationChips(t,i){
+ const periods=[1,2,3,4];
+ for(let q=5;q<=regulationPeriods()+3;q++)if(q===Number(currentPeriod)||participationSlash(t,i,q))periods.push(q);
+ const played=periods.filter(q=>participationSlash(t,i,q)).map(q=>periodName(q));
+ const label=played.length?('出場Q：'+played.join('、')):'出場Q：まだなし';
+ return '<span class="q-chips" role="img" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+periods.map(q=>'<span class="q-chip'+(participationSlash(t,i,q)?' played':'')+(q===Number(currentPeriod)?' current':'')+'">'+esc(periodName(q))+(participationSlash(t,i,q)?' /':'')+'</span>').join('')+'</span>';
+}
 function canSubstituteNow(){return Number(currentPeriod)>=4}
 function blockEarlyQuarterSubstitution(){if(canSubstituteNow())return false;alert('U12ルール：1〜3Qは試合中の選手交代はできません。4Q以降に操作してください。');return true}
 function openSub(t){
@@ -1776,7 +1800,7 @@ function startSwap(t){if(blockEarlyQuarterSubstitution())return;if(swapTeam===t)
 function cancelSwap(){swapTeam=null;swapOut=null;refresh()}
 function swapBench(t,i){if(blockEarlyQuarterSubstitution())return;if(swapTeam!==t||swapOut===null)return;let lineup=state.lineups[t];if(lineup.includes(i))return;let pos=lineup.indexOf(swapOut);if(pos<0){cancelSwap();return}let outgoing=state[t][swapOut],incoming=state[t][i];lineup[pos]=i;state.substitutions=state.substitutions||[];state.substitutions.push({team:t,period:currentPeriod,from:[outgoing.no],to:[incoming.no],time:new Date().toLocaleTimeString('ja-JP')});selectedTeam=t;selectedPlayer=null;swapTeam=null;swapOut=null;markParticipation(t);saveAll();refresh()}
 function pickCourt(t,i){if(swapTeam){if(t!==swapTeam)return;swapOut=i;refresh();return}if(!pendingCode){$('selectedBanner').textContent='先に中央の記録コマンドをタップしてください';return}selectedTeam=t;selectedPlayer=i;const code=pendingCode;if(record(code,t,i)){pendingCode=null;selectedPlayer=null}refresh()}
-function chooseCommand(code){if(swapTeam)return alert('交代を完了または中止してください');pendingCode=pendingCode===code?null:code;selectedPlayer=null;refresh()}
+function chooseCommand(code){if(swapTeam)return alert('交代を完了または中止してください');lastRecordFeedback='';pendingCode=pendingCode===code?null:code;selectedPlayer=null;refresh()}
 function regulationPeriods(){return 4}
 function periodName(p){return p>regulationPeriods()?'OT'+(p-regulationPeriods()):p+'Q'}
 function allPeriods(){return Array.from({length:regulationPeriods()+3},(_,i)=>i+1)}
@@ -1804,16 +1828,18 @@ function refresh(){
  syncNoSave();ensureLineups();$('homeLabel').textContent=state.homeName;$('awayLabel').textContent=state.awayName;
  populatePeriods();let sums={home:0,away:0};state.events.forEach(e=>{if(e.period<=regulationPeriods()+3&&sums[e.team]!==undefined)sums[e.team]+=e.points||0});renderQuarterLiveScores();
  $('homeScore').textContent=sums.home;$('awayScore').textContent=sums.away;$('periodLabel').textContent=periodName(currentPeriod);
+ for(const t of ['home','away']){const el=$(t+'ScoreFouls');if(el)el.innerHTML=esc(periodName(currentPeriod))+' チームF <strong>'+quarterTeamFoulCount(t,currentPeriod)+'</strong>'}
  for(const t of ['home','away']){
   $(t+'CourtTitle').textContent=teamLabel(t);let active=state.lineups[t];
   $(t+'PeriodFouls').innerHTML=esc(periodName(currentPeriod))+' チームF：<strong>'+quarterTeamFoulCount(t,currentPeriod)+'</strong>';
-  $(t+'Five').innerHTML=active.map(i=>`<button class="player ${swapTeam===t&&swapOut===i?'active':selectedTeam===t&&selectedPlayer===i?'active':''}" onclick="pickCourt('${t}',${i})"><strong>${esc(playerLabel(state[t][i]))}<span class="court-foul-count ${personalFoulCount(t,i)>=5?'foul-five':''}">F ${personalFoulCount(t,i)}</span></strong><small>${swapTeam===t?'交代で下がる選手を選択':'出場中'}</small></button>`).join('')+Array.from({length:Math.max(0,5-active.length)},()=>`<button type="button" class="player unset-slot" onclick="openSub('${t}')">未設定（タップして出場5人を設定）</button>`).join('');
-  $(t+'Bench').innerHTML=state[t].map((p,i)=>active.includes(i)?'':`<button type="button" onclick="openSub('${t}')">${esc(playerLabel(p))}</button>`).join('')||'<span class="muted">控えなし</span>';
+  $(t+'Five').innerHTML=active.map(i=>`<button class="player ${swapTeam===t&&swapOut===i?'active':selectedTeam===t&&selectedPlayer===i?'active':''}" onclick="pickCourt('${t}',${i})"><strong>${esc(playerLabel(state[t][i]))}<span class="court-foul-count ${personalFoulCount(t,i)>=5?'foul-five':''}">F ${personalFoulCount(t,i)}</span></strong><small>${swapTeam===t?'交代で下がる選手を選択':'出場中'}</small>${participationChips(t,i)}</button>`).join('')+Array.from({length:Math.max(0,5-active.length)},()=>`<button type="button" class="player unset-slot" onclick="openSub('${t}')">未設定（タップして出場5人を設定）</button>`).join('');
+  $(t+'Bench').innerHTML=state[t].map((p,i)=>active.includes(i)?'':`<button type="button" onclick="openSub('${t}')">${esc(playerLabel(p))}${participationChips(t,i)}</button>`).join('')||'<span class="muted">控えなし</span>';
  }
  for(const t of ['home','away']){$(t+'SwapButton').classList.toggle('sel',swapTeam===t)}
  // コマンド先行方式では旧入力モードのボタンは存在しない。
  const unsetTeams=['home','away'].filter(x=>(state.lineups[x]||[]).length!==5);
- $('selectedBanner').textContent=unsetTeams.length?('出場5人が未設定です：'+unsetTeams.map(x=>teamLabel(x)+'（'+(state.lineups[x]||[]).length+'/5人）').join('、')+'。「選手変更」または「未設定」枠をタップして設定してください'):swapTeam?(swapOut===null?'交代：'+teamLabel(swapTeam)+'の出場選手をタップ':'交代：控え選手をタップして確定（もう一度出場選手を押すと変更可）'):pendingCode?'「'+(statDefs.find(d=>d[0]===pendingCode)||[])[1]+'」：左右の選手を選択':selectedPlayer===null?'左右の出場選手を選択':teamLabel(selectedTeam)+' / '+playerLabel(state[selectedTeam][selectedPlayer]);
+ $('selectedBanner').textContent=unsetTeams.length?('出場5人が未設定です：'+unsetTeams.map(x=>teamLabel(x)+'（'+(state.lineups[x]||[]).length+'/5人）').join('、')+'。「選手変更」または「未設定」枠をタップして設定してください'):swapTeam?(swapOut===null?'交代：'+teamLabel(swapTeam)+'の出場選手をタップ':'交代：控え選手をタップして確定（もう一度出場選手を押すと変更可）'):pendingCode?'「'+(statDefs.find(d=>d[0]===pendingCode)||[])[1]+'」：左右の選手を選択':lastRecordFeedback?lastRecordFeedback:selectedPlayer===null?'左右の出場選手を選択':teamLabel(selectedTeam)+' / '+playerLabel(state[selectedTeam][selectedPlayer]);
+ $('selectedBanner').classList.toggle('record-feedback',!!lastRecordFeedback&&!pendingCode&&!swapTeam&&!unsetTeams.length);
  const defs=statDefs; // 3Pは常時有効（試合設定で切替しない）
  $('commandStats').innerHTML=defs.map(d=>`<button data-code="${d[0]}" data-group="${['2PM','2PA','3PM','3PA','FT'].includes(d[0])?'shoot':['OREB','DREB'].includes(d[0])?'rebound':d[0].startsWith('TO')?'turnover':'other'}" class="statbtn ${pendingCode===d[0]?'sel':''}" onclick="chooseCommand('${d[0]}')"><b>${d[1]}</b><small>${d[2]?'+'+d[2]+'点':'記録'}</small></button>`).join('');
  $('commandHint').textContent=unsetTeams.length?'出場5人を設定すると記録できます。':swapTeam?'交代中です。出場選手→控え選手で交代。交代ボタンでも中止できます。':pendingCode?'左右どちらかの出場中の選手をタップして記録してください。コマンドを再タップすると選択解除できます。':'中央のコマンドをタップしてから、左右の出場選手をタップしてください。';
@@ -1935,6 +1961,7 @@ function record(code,forcedTeam=null,forcedPlayer=null){let t=forcedTeam||select
  if(isDoubleTapRecord(t,i,code))return true;
  const ev={id:Date.now()+'_'+Math.random(),team:t,playerIndex:i,player:playerLabel(state[t][i]),code,label:d[1],points:d[2],period:currentPeriod,time:new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})};
  state.events.push(ev);
+ lastRecordFeedback='✓ 記録しました：'+periodName(currentPeriod)+' '+teamLabel(t)+' '+playerLabel(state[t][i])+' '+d[1];
  saveAll();refresh();
  // シュート位置は任意。記録は確定済みで、ダイアログを閉じても消えない。
  if(isShotCode(code))openShotLocationForEvent(ev.id,true);
@@ -1965,6 +1992,8 @@ function commitFTShots(){
  if(!isCurrentlyOnCourt(t,i)){alert('記録時点で出場中の選手ではないため、FTを保存できません。');ftTotal=0;window.ftResults=[];closeModal();refresh();return;}
  let batchId='ft_'+Date.now()+'_'+Math.random();
  results.forEach((success,j)=>state.events.push({id:Date.now()+'_'+Math.random()+'_'+j,team:t,playerIndex:i,player:playerLabel(state[t][i]),code:success?'FTM':'FTA',ftBatch:batchId,ftShotNumber:j+1,label:success?'FT IN ①':'FT OUT 1',points:success?1:0,period:currentPeriod,time:new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})}));
+ const ftMade=results.filter(Boolean).length;
+ lastRecordFeedback='✓ 記録しました：'+periodName(currentPeriod)+' '+teamLabel(t)+' '+playerLabel(state[t][i])+' FT '+ftMade+'/'+results.length+' IN';
  ftTotal=0;window.ftResults=[];pendingCode=null;selectedPlayer=null;saveAll();closeModal();refresh();
 }
 const HISTORY_DISPLAY_KEY='u12_history_display_mode_v1';
@@ -2039,6 +2068,7 @@ function undo(id){
  // FTは一連の1〜3投を一括で取消。通常のイベントは選択した1件だけを取消。
  if(event.ftBatch){const batch=String(event.ftBatch);state.events=state.events.filter(e=>String(e.ftBatch)!==batch)}
  else state.events.splice(i,1);
+ lastRecordFeedback='↶ 取り消しました：'+periodName(Number(event.period))+' '+teamLabel(event.team)+' '+(state[event.team]?.[event.playerIndex]?playerLabel(state[event.team][event.playerIndex]):(event.player||'選手不明'))+' '+event.label;
  saveAll();refresh();
 
  if($('report')?.classList.contains('active'))renderReport();
@@ -2110,7 +2140,7 @@ function renderReport(){let hs=state.events.filter(e=>e.team==='home').reduce((s
   }
  }
  const reportPeriods=displayPeriods();let cols=['背番号','選手名',...reportPeriods.map(periodName),'PTS','2P 成功/試投','2P%','3P 成功/試投','3P%','FG 成功/試投','FG%','FT 成功/試投','FT%','AST','OREB','DREB','REB','TO','TO ドリブルミス','TO パスミス','TO トラベリング','STL','BLK','PF'];const ratio=(m,a)=>a?(100*m/a).toFixed(1)+'%':'—';const rateCell=(m,a)=>`<td class="${a>0&&m/a>=.8?'high-stat':''}">${ratio(m,a)}</td>`;const rebCell=n=>`<td class="${n>=10?'high-stat':''}">${n}</td>`;
- $('statsTables').innerHTML=['home','away'].map(t=>`<h3>${esc(teamLabel(t))}</h3><table class="stats-report-table"><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${totals(t,reportPeriodFilter).map((x,i)=>({...x,_index:i})).filter(x=>reportPlayerMatches(t,x._index)&&(hasPlayedForReport(t,x._index,reportPeriodFilter)||reportPlayerFilter===t+':'+x._index)).sort((a,b)=>Number(a.no)-Number(b.no)).map(x=>`<tr><td>${esc(x.no)}</td><td>${esc(x.name)}</td>${reportPeriods.map(q=>`<td>${participationSlash(t,x._index,q)}</td>`).join('')}<td>${x.PTS}</td><td>${x.TWO_M}/${x.TWO_A} (${ratio(x.TWO_M,x.TWO_A)})</td>${rateCell(x.TWO_M,x.TWO_A)}<td>${x.THREE_M}/${x.THREE_A} (${ratio(x.THREE_M,x.THREE_A)})</td>${rateCell(x.THREE_M,x.THREE_A)}<td>${x.FGM}/${x.FGA} (${ratio(x.FGM,x.FGA)})</td>${rateCell(x.FGM,x.FGA)}<td>${x.FTM}/${x.FTA} (${ratio(x.FTM,x.FTA)})</td>${rateCell(x.FTM,x.FTA)}<td>${x.AST}</td>${rebCell(x.OREB)}${rebCell(x.DREB)}${rebCell(x.REB)}<td>${x.TO}</td><td>${x.TO_DRIBBLE}</td><td>${x.TO_PASS}</td><td>${x.TO_TRAVEL}</td><td>${x.STL}</td><td>${x.BLK}</td><td>${x.PF}</td></tr>`).join('')}</tbody></table>`).join('');
+ $('statsTables').innerHTML=['home','away'].map(t=>`<h3>${esc(teamLabel(t))}</h3><table class="stats-report-table"><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${totals(t,reportPeriodFilter).map((x,i)=>({...x,_index:i})).filter(x=>reportPlayerMatches(t,x._index)&&(hasPlayedForReport(t,x._index,reportPeriodFilter)||reportPlayerFilter===t+':'+x._index)).sort((a,b)=>Number(a.no)-Number(b.no)).map(x=>`<tr><td>${esc(x.no)}</td><td>${esc(x.name)}</td>${reportPeriods.map(q=>`<td class="participation-cell${participationSlash(t,x._index,q)?'':' empty'}" title="${periodName(q)}${participationSlash(t,x._index,q)?' 出場':' 未出場'}">${participationSlash(t,x._index,q)||'・'}</td>`).join('')}<td>${x.PTS}</td><td>${x.TWO_M}/${x.TWO_A} (${ratio(x.TWO_M,x.TWO_A)})</td>${rateCell(x.TWO_M,x.TWO_A)}<td>${x.THREE_M}/${x.THREE_A} (${ratio(x.THREE_M,x.THREE_A)})</td>${rateCell(x.THREE_M,x.THREE_A)}<td>${x.FGM}/${x.FGA} (${ratio(x.FGM,x.FGA)})</td>${rateCell(x.FGM,x.FGA)}<td>${x.FTM}/${x.FTA} (${ratio(x.FTM,x.FTA)})</td>${rateCell(x.FTM,x.FTA)}<td>${x.AST}</td>${rebCell(x.OREB)}${rebCell(x.DREB)}${rebCell(x.REB)}<td>${x.TO}</td><td>${x.TO_DRIBBLE}</td><td>${x.TO_PASS}</td><td>${x.TO_TRAVEL}</td><td>${x.STL}</td><td>${x.BLK}</td><td>${x.PF}</td></tr>`).join('')}</tbody></table>`).join('');
  const teamTotals=['home','away'].map(t=>{const all=totals(t,reportPeriodFilter);const sum=k=>all.reduce((v,p)=>v+p[k],0);return {name:teamLabel(t),pts:sum('PTS'),twoM:sum('TWO_M'),twoA:sum('TWO_A'),threeM:sum('THREE_M'),threeA:sum('THREE_A'),fgM:sum('FGM'),fgA:sum('FGA'),ftM:sum('FTM'),ftA:sum('FTA'),pf:sum('PF'),reb:sum('REB'),ast:sum('AST'),to:sum('TO'),toDribble:sum('TO_DRIBBLE'),toPass:sum('TO_PASS'),toTravel:sum('TO_TRAVEL')}});
  $('teamShootingSummary').innerHTML='<h2>チーム全体のシュート集計（'+esc(reportPeriodLabel())+'）</h2><div class="tablewrap"><table><thead><tr><th>チーム</th><th>得点</th><th>2P 成功/試投</th><th>2P成功率</th><th>3P 成功/試投</th><th>3P成功率</th><th>FG 成功/試投</th><th>FG成功率</th><th>FT 成功/試投</th><th>FT成功率</th><th>ファウル</th><th>リバウンド</th><th>アシスト</th><th>TO合計</th><th>ドリブルミス</th><th>パスミス</th><th>トラベリング</th></tr></thead><tbody>'+teamTotals.map(x=>`<tr><th>${esc(x.name)}</th><td>${x.pts}</td><td>${x.twoM}/${x.twoA} (${ratio(x.twoM,x.twoA)})</td>${rateCell(x.twoM,x.twoA)}<td>${x.threeM}/${x.threeA} (${ratio(x.threeM,x.threeA)})</td>${rateCell(x.threeM,x.threeA)}<td>${x.fgM}/${x.fgA} (${ratio(x.fgM,x.fgA)})</td>${rateCell(x.fgM,x.fgA)}<td>${x.ftM}/${x.ftA} (${ratio(x.ftM,x.ftA)})</td>${rateCell(x.ftM,x.ftA)}<td>${x.pf}</td>${rebCell(x.reb)}<td>${x.ast}</td><td>${x.to}</td><td>${x.toDribble}</td><td>${x.toPass}</td><td>${x.toTravel}</td></tr>`).join('')+'</tbody></table></div>';
  const visiblePeriods=displayPeriods();$('periodTable').innerHTML='<table><tr><th>チーム</th>'+visiblePeriods.map(p=>`<th>${periodName(p)}</th>`).join('')+'<th>合計</th></tr>'+['home','away'].map(t=>{let a=visiblePeriods.map(p=>pointsInPeriod(t,p));return `<tr><th>${esc(teamLabel(t))}</th>${a.map(v=>`<td>${v}</td>`).join('')}<td>${a.reduce((s,v)=>s+v,0)}</td></tr>`}).join('')+'</table>'
